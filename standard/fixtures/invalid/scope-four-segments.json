@@ -1,0 +1,8 @@
+{
+  "schema": "wellmanifest.scope/binding/v1",
+  "scope": "scope://twinerd.com/heyasa/llm-pool/extra",
+  "identity": { "issuer": "https://personauth.com", "sub": "pa_0123456789abcdef01234567" },
+  "custody": { "scope": "scope://twinerd.com/heyasa/llm-pool", "entry": "e", "field": "api_key", "origin": "https://vm-01.twinerd.com" },
+  "runtime": { "scope": "scope://twinerd.com/heyasa/llm-pool", "vm_id": "vm-01", "session_ref": "session://browser/vm-01" },
+  "delivery": { "scope": "scope://twinerd.com/heyasa/llm-pool", "service_ref": "service://twinerd.com/heyasa/llm-pool/vm-01-llm", "grant_id": "pre_1234" }
+}

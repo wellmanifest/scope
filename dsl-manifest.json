@@ -1,0 +1,104 @@
+{
+  "$schema": "https://raw.githubusercontent.com/wellmanifest/dsl/b7d0595c95e5abbb48ebfdbdae0bc6d43c6f82f4/schemas/dsl-manifest.schema.json",
+  "schema": "wellmanifest.dsl/manifest/v1",
+  "id": "wellmanifest.scope",
+  "name": "Wellmanifest Project Scope & Service Addressing Standard",
+  "version": "0.1.0",
+  "status": "experimental",
+  "purpose": "Normative standard for [domain]/[org]/[project] project hierarchy, scope:// authority URIs, service:// derived unit references, secret-free catalogs, and cross-layer bindings",
+  "domain": "project-scope-addressing",
+  "owners": [
+    {
+      "kind": "repository",
+      "id": "github:wellmanifest/scope",
+      "responsibilities": [
+        "semantics",
+        "validation",
+        "addressing-grammar",
+        "compatibility",
+        "security"
+      ]
+    }
+  ],
+  "source": {
+    "repository": "https://github.com/wellmanifest/scope",
+    "path": "schemas/scope-uri.schema.json",
+    "declaredVersion": "1",
+    "canonical": "json-ast",
+    "mediaType": "application/schema+json",
+    "selectors": []
+  },
+  "ownedPaths": [
+    "dsl-manifest.json",
+    "schemas/**",
+    "standard/**",
+    "docs/**",
+    "tests/**",
+    "README.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "GEMINI.md"
+  ],
+  "artifacts": [
+    {
+      "id": "schema:scope-uri",
+      "path": "schemas/scope-uri.schema.json",
+      "mediaType": "application/schema+json",
+      "purpose": "JSON Schema primitives for [domain]/[org]/[project], scope://, service://, and opaque credential_ref"
+    },
+    {
+      "id": "schema:project-tree",
+      "path": "schemas/project-tree.schema.json",
+      "mediaType": "application/schema+json",
+      "purpose": "JSON Schema for domain/org/project project trees and derived VM/LLM services"
+    },
+    {
+      "id": "schema:service-catalog",
+      "path": "schemas/service-catalog.schema.json",
+      "mediaType": "application/schema+json",
+      "purpose": "JSON Schema for secret-free service:// catalogs"
+    },
+    {
+      "id": "schema:scope-binding",
+      "path": "schemas/scope-binding.schema.json",
+      "mediaType": "application/schema+json",
+      "purpose": "JSON Schema for cross-layer PersonAuth/Lockerless/Twinerd/TellMesh/OQLLM bindings"
+    },
+    {
+      "id": "doc:specification",
+      "path": "docs/SPEC.md",
+      "mediaType": "text/markdown",
+      "purpose": "Normative grammar, path bijection, secret-free and derived-isolation rules"
+    },
+    {
+      "id": "doc:architecture",
+      "path": "docs/ARCHITECTURE.md",
+      "mediaType": "text/markdown",
+      "purpose": "Cross-ecosystem architecture across PersonAuth, Lockerless, Twinerd, TellMesh, and OQLLM"
+    },
+    {
+      "id": "doc:adoption",
+      "path": "docs/ADOPTION_GUIDE.md",
+      "mediaType": "text/markdown",
+      "purpose": "Adoption and alignment guide for prepanel, credential-vault, taskand, and account-runtime"
+    },
+    {
+      "id": "tool:reference-python",
+      "path": "standard/reference.py",
+      "mediaType": "text/x-python",
+      "purpose": "Dependency-free Python reference parser and validator"
+    },
+    {
+      "id": "tool:reference-esm",
+      "path": "standard/reference.mjs",
+      "mediaType": "application/javascript",
+      "purpose": "Dependency-free Node.js ESM reference parser and validator"
+    },
+    {
+      "id": "tool:conformance",
+      "path": "standard/conformance.py",
+      "mediaType": "text/x-python",
+      "purpose": "Dependency-free conformance validator"
+    }
+  ]
+}

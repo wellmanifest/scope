@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wellmanifest.dev/schemas/scope/service-catalog/v1",
+  "title": "Wellmanifest Scoped Service Catalog v1",
+  "description": "Secret-free catalog of declared services addressable by service://<domain>/<org>/<project>/<service>.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "services"],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "enum": ["wellmanifest.scope/service-catalog/v1", "prepanel.service-catalog/v1"]
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reference", "kind", "endpoint"],
+        "properties": {
+          "reference": { "$ref": "scope-uri.schema.json#/$defs/ServiceRefUri" },
+          "kind": {
+            "type": "string",
+            "enum": ["http", "novnc", "llm-openai", "mcp", "cdp", "ssh", "proc"]
+          },
+          "endpoint": { "type": "string", "maxLength": 512 },
+          "description": { "type": "string", "maxLength": 512 },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": { "type": "string", "maxLength": 512 }
+          }
+        }
+      }
+    }
+  }
+}

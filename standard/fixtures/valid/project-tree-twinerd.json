@@ -1,0 +1,63 @@
+{
+  "schema": "wellmanifest.scope/project-tree/v1",
+  "domains": [
+    {
+      "domain": "twinerd.com",
+      "orgs": [
+        {
+          "org": "heyasa",
+          "projects": [
+            {
+              "scope": "scope://twinerd.com/heyasa/llm-pool",
+              "path": "twinerd.com/heyasa/llm-pool",
+              "domain": "twinerd.com",
+              "org": "heyasa",
+              "project": "llm-pool",
+              "display_name": "Twinerd Claude & Codex Pool",
+              "owner_sub": "pa_0123456789abcdef01234567",
+              "credential_refs": [
+                {
+                  "entry": "anthropic-prod",
+                  "field": "api_key",
+                  "origin": "https://api.anthropic.com"
+                },
+                {
+                  "entry": "openai-prod",
+                  "field": "api_key",
+                  "origin": "https://api.openai.com"
+                }
+              ],
+              "services": [
+                {
+                  "reference": "service://twinerd.com/heyasa/llm-pool/vm-01-novnc",
+                  "kind": "novnc",
+                  "endpoint": "https://twinerd.com/_novnc/6084/vnc.html?autoconnect=true",
+                  "description": "noVNC desktop for vm-01",
+                  "oqllm_exposure": "none"
+                },
+                {
+                  "reference": "service://twinerd.com/heyasa/llm-pool/vm-01-llm",
+                  "kind": "llm-openai",
+                  "endpoint": "https://vm-01.twinerd.com/v1/chat/completions",
+                  "description": "OpenAI + OpenAPI 3.1.0 LLM bridge wrapping claude & codex",
+                  "derived_from_credential_ref": {
+                    "entry": "anthropic-prod",
+                    "field": "api_key",
+                    "origin": "https://api.anthropic.com"
+                  },
+                  "derived_credential_ref": {
+                    "entry": "twinerd-llm-vm-01",
+                    "field": "api_key",
+                    "origin": "https://vm-01.twinerd.com"
+                  },
+                  "tellmesh_grant_uri": "https://vm-01.twinerd.com/v1/chat/completions#model=claude-sonnet-4-5",
+                  "oqllm_exposure": "tenant-grant"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

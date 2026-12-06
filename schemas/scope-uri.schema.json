@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wellmanifest.dev/schemas/scope/scope-uri/v1",
+  "title": "Wellmanifest Scope & Service URI Primitives v1",
+  "description": "Shared addressing primitives for [domain]/[org]/[project], scope://, service://, and opaque Lockerless credential pointers.",
+  "$defs": {
+    "DomainSegment": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,62}$",
+      "maxLength": 63
+    },
+    "LabelSegment": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+      "maxLength": 63
+    },
+    "ProjectPath": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}$",
+      "maxLength": 191
+    },
+    "ScopeUri": {
+      "type": "string",
+      "pattern": "^scope://[a-z0-9][a-z0-9.-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}$",
+      "maxLength": 199
+    },
+    "ServiceRefUri": {
+      "type": "string",
+      "pattern": "^service://[a-z0-9][a-z0-9.-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}$",
+      "maxLength": 265
+    },
+    "CredentialRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry", "field", "origin"],
+      "properties": {
+        "entry": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,159}$"
+        },
+        "field": {
+          "type": "string",
+          "enum": ["api_key", "username", "password"]
+        },
+        "origin": {
+          "type": "string",
+          "pattern": "^https://[^\\s/@]+$"
+        }
+      }
+    }
+  }
+}

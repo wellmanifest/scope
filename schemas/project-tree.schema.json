@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wellmanifest.dev/schemas/scope/project-tree/v1",
+  "title": "Wellmanifest Project Tree ([domain]/[org]/[project]) v1",
+  "description": "Secret-free hierarchy of domains, organizations, projects, VMs, and derived services.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "domains"],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "wellmanifest.scope/project-tree/v1"
+    },
+    "domains": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["domain", "orgs"],
+        "properties": {
+          "domain": { "$ref": "scope-uri.schema.json#/$defs/DomainSegment" },
+          "orgs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["org", "projects"],
+              "properties": {
+                "org": { "$ref": "scope-uri.schema.json#/$defs/LabelSegment" },
+                "projects": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["scope", "path", "domain", "org", "project", "services"],
+                    "properties": {
+                      "scope": { "$ref": "scope-uri.schema.json#/$defs/ScopeUri" },
+                      "path": { "$ref": "scope-uri.schema.json#/$defs/ProjectPath" },
+                      "domain": { "$ref": "scope-uri.schema.json#/$defs/DomainSegment" },
+                      "org": { "$ref": "scope-uri.schema.json#/$defs/LabelSegment" },
+                      "project": { "$ref": "scope-uri.schema.json#/$defs/LabelSegment" },
+                      "display_name": { "type": "string", "maxLength": 128 },
+                      "description": { "type": "string", "maxLength": 512 },
+                      "owner_sub": {
+                        "type": "string",
+                        "pattern": "^(pa_[0-9a-f]{24}|local:[a-zA-Z0-9._@+-]+)$"
+                      },
+                      "credential_refs": {
+                        "type": "array",
+                        "items": { "$ref": "scope-uri.schema.json#/$defs/CredentialRef" }
+                      },
+                      "services": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": ["reference", "kind", "endpoint"],
+                          "properties": {
+                            "reference": { "$ref": "scope-uri.schema.json#/$defs/ServiceRefUri" },
+                            "kind": {
+                              "type": "string",
+                              "enum": ["http", "novnc", "llm-openai", "mcp", "cdp", "ssh", "proc"]
+                            },
+                            "endpoint": { "type": "string", "maxLength": 512 },
+                            "description": { "type": "string", "maxLength": 512 },
+                            "derived_from_credential_ref": { "$ref": "scope-uri.schema.json#/$defs/CredentialRef" },
+                            "derived_credential_ref": { "$ref": "scope-uri.schema.json#/$defs/CredentialRef" },
+                            "tellmesh_grant_uri": { "type": "string", "maxLength": 512 },
+                            "oqllm_exposure": {
+                              "type": "string",
+                              "enum": ["owner-only", "tenant-grant", "public-router", "none"]
+                            },
+                            "attributes": {
+                              "type": "object",
+                              "additionalProperties": { "type": "string", "maxLength": 512 }
+                            }
+                          }
+                        }
+                      },
+                      "attributes": {
+                        "type": "object",
+                        "additionalProperties": { "type": "string", "maxLength": 512 }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

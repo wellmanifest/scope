@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wellmanifest.dev/schemas/scope/binding/v1",
+  "title": "Wellmanifest Cross-Layer Scope Binding v1",
+  "description": "Binds one scope://<domain>/<org>/<project> across PersonAuth, Lockerless, Twinerd VM, TellMesh, and optional OQLLM.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "scope", "identity", "custody", "runtime", "delivery"],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "wellmanifest.scope/binding/v1"
+    },
+    "scope": { "$ref": "scope-uri.schema.json#/$defs/ScopeUri" },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["issuer", "sub"],
+      "properties": {
+        "issuer": { "type": "string", "pattern": "^https://[^\\s/@]+$" },
+        "sub": {
+          "type": "string",
+          "pattern": "^(pa_[0-9a-f]{24}|local:[a-zA-Z0-9._@+-]+)$"
+        }
+      }
+    },
+    "custody": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "entry", "field", "origin"],
+      "properties": {
+        "scope": { "$ref": "scope-uri.schema.json#/$defs/ScopeUri" },
+        "entry": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,159}$" },
+        "field": { "type": "string", "enum": ["api_key", "username", "password"] },
+        "origin": { "type": "string", "pattern": "^https://[^\\s/@]+$" }
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "vm_id", "session_ref"],
+      "properties": {
+        "scope": { "$ref": "scope-uri.schema.json#/$defs/ScopeUri" },
+        "vm_id": { "$ref": "scope-uri.schema.json#/$defs/LabelSegment" },
+        "session_ref": { "type": "string", "pattern": "^session://[a-z0-9-]+/[a-zA-Z0-9._-]+$" }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "service_ref", "grant_id"],
+      "properties": {
+        "scope": { "$ref": "scope-uri.schema.json#/$defs/ScopeUri" },
+        "service_ref": { "$ref": "scope-uri.schema.json#/$defs/ServiceRefUri" },
+        "grant_id": { "type": "string", "pattern": "^[a-zA-Z0-9._:-]{4,128}$" }
+      }
+    },
+    "consumer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "operation", "model", "exposure"],
+      "properties": {
+        "scope": { "$ref": "scope-uri.schema.json#/$defs/ScopeUri" },
+        "operation": { "type": "string", "minLength": 4, "maxLength": 512 },
+        "model": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "exposure": { "type": "string", "enum": ["owner-only", "tenant-grant", "public-router", "none"] }
+      }
+    }
+  }
+}

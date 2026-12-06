@@ -1,0 +1,23 @@
+{
+  "schema": "wellmanifest.scope/project-tree/v1",
+  "domains": [
+    {
+      "domain": "twinerd.com",
+      "orgs": [
+        {
+          "org": "heyasa",
+          "projects": [
+            {
+              "scope": "scope://twinerd.com/heyasa/llm-pool",
+              "path": "twinerd.com/../llm-pool",
+              "domain": "twinerd.com",
+              "org": "heyasa",
+              "project": "llm-pool",
+              "services": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

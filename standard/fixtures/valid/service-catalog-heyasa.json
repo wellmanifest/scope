@@ -1,0 +1,17 @@
+{
+  "schema": "wellmanifest.scope/service-catalog/v1",
+  "services": [
+    {
+      "reference": "service://personauth/heyasa/prod/id",
+      "kind": "http",
+      "endpoint": "https://personauth.com/",
+      "description": "PersonAuth identity provider"
+    },
+    {
+      "reference": "service://twinerd.com/heyasa/llm-pool/vm-01-llm",
+      "kind": "llm-openai",
+      "endpoint": "https://vm-01.twinerd.com/v1/chat/completions",
+      "description": "Derived VM OpenAI endpoint"
+    }
+  ]
+}
