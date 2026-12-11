@@ -1,17 +1,20 @@
-# Subactor & AI agent instructions (wellmanifest/scope)
+# AGENTS.md
 
-HOME vs ADOPT: this pack is `HOME wellmanifest`, `shape domain_pack`
-(normative `[domain]/[org]/[project]` project addressing, `scope://`, `service://`,
-and cross-layer project-binding standard).
-It does **not** HOME runtime services, credential vaults, or VM orchestrators.
+<!-- wellmanifest:source-links:v1 -->
+## Managed standard sources
 
-Closed vocabulary:
-- `HOME` wellmanifest|subactor|semcod
-- `SHAPE` domain_pack|runtime_service|both
-- `ADOPT` wellmanifest/new-project, wellmanifest/secrets, wellmanifest/taskand, wellmanifest/project-ssot
+- Repository: `wellmanifest/scope`
+- Local adoption manifest: [.governance/manifest.json](.governance/manifest.json)
+- Host contract: [.governance/agent-hosts.json](.governance/agent-hosts.json)
 
-Fail-closed rules:
-1. Never store plaintext secrets, bearer tokens, passwords, or cookies in project trees or service descriptors (`SCOPE-SECRET-001`).
-2. Keep segment grammar exact across Python and JS (`<domain>` allows `[a-z0-9.-]`, `<org>/<project>/<service>` allow `[a-z0-9-]`, max 63 chars).
-3. Enforce derived-service isolation: a derived service credential pointer must never reuse the source credential entry (`SCOPE-DERIVED-001`).
-4. Run `python3 standard/conformance.py --all` and `python3 -m unittest discover -s tests` before claiming conformance.
+<!-- end wellmanifest:source-links:v1 -->
+
+This repository follows the `wellmanifest/new-project` policy-as-code standard.
+Fail-closed. Do not write code until this contract is followed.
+
+1. Read `AGENTS.md` and `.governance/manifest.json`.
+2. Allocate tickets only through `./project/new-ticket.sh`. Never commit on `main` or a dirty primary checkout.
+3. Work in a canonical worktree v5 (`.worktrees/ticket-NNN--slug`).
+4. Stay inside that ticket's `intent.json` `allowedPaths`.
+5. Put every final result in the owning repository through its ticket: reports and analyses under `docs/` per `wellmanifest/docs`, error runbooks under `errors/` per `wellmanifest/logs`, and runtime leases under `.subactor/leases/`. Never leave outputs or state only in `~/.local/state`, `/tmp`, or scratchpads.
+6. Run `./project/governance-check.sh` before claiming done.
