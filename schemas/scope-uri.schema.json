@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://wellmanifest.dev/schemas/scope/scope-uri/v1",
-  "title": "Wellmanifest Scope & Service URI Primitives v1",
-  "description": "Shared addressing primitives for [domain]/[org]/[project], scope://, service://, and opaque Lockerless credential pointers.",
+  "title": "Wellmanifest Scope & Service URI Primitives v2",
+  "description": "Shared addressing primitives for [domain]/[org]/[project](/[workspace](/[user])), scope://, service://, and opaque Lockerless credential pointers.",
   "$defs": {
     "DomainSegment": {
       "type": "string",
@@ -19,15 +19,45 @@
       "pattern": "^[a-z0-9][a-z0-9.-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}$",
       "maxLength": 191
     },
-    "ScopeUri": {
+    "WorkspacePath": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}$",
+      "maxLength": 255
+    },
+    "UserPath": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}$",
+      "maxLength": 319
+    },
+    "ScopePath": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}(/[a-z0-9][a-z0-9-]{0,62}){0,2}$",
+      "maxLength": 319
+    },
+    "ProjectScopeUri": {
       "type": "string",
       "pattern": "^scope://[a-z0-9][a-z0-9.-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}$",
       "maxLength": 199
     },
+    "WorkspaceScopeUri": {
+      "type": "string",
+      "pattern": "^scope://[a-z0-9][a-z0-9.-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}$",
+      "maxLength": 263
+    },
+    "UserScopeUri": {
+      "type": "string",
+      "pattern": "^scope://[a-z0-9][a-z0-9.-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}$",
+      "maxLength": 327
+    },
+    "ScopeUri": {
+      "type": "string",
+      "pattern": "^scope://[a-z0-9][a-z0-9.-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}(/[a-z0-9][a-z0-9-]{0,62}){0,2}$",
+      "maxLength": 327
+    },
     "ServiceRefUri": {
       "type": "string",
-      "pattern": "^service://[a-z0-9][a-z0-9.-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}$",
-      "maxLength": 265
+      "pattern": "^service://[a-z0-9][a-z0-9.-]{0,62}/[a-z0-9][a-z0-9-]{0,62}/[a-z0-9][a-z0-9-]{0,62}(/[a-z0-9][a-z0-9-]{0,62}){1,3}$",
+      "maxLength": 393
     },
     "CredentialRef": {
       "type": "object",

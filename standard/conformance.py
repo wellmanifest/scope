@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dependency-free conformance checker for wellmanifest/scope v0.1.0."""
+"""Dependency-free conformance checker for wellmanifest/scope v0.2.0."""
 
 from __future__ import annotations
 
@@ -42,15 +42,21 @@ REQUIRED_FILES = (
 
 VALID_FIXTURES = (
     ROOT / "fixtures/valid/project-tree-twinerd.json",
+    ROOT / "fixtures/valid/project-tree-workspaces-users.json",
     ROOT / "fixtures/valid/service-catalog-heyasa.json",
+    ROOT / "fixtures/valid/service-catalog-workspaces.json",
     ROOT / "fixtures/valid/scope-binding-llm.json",
+    ROOT / "fixtures/valid/scope-binding-user.json",
 )
 
 INVALID_FIXTURES = {
-    ROOT / "fixtures/invalid/scope-four-segments.json": "SCOPE-URI-001",
+    ROOT / "fixtures/invalid/scope-six-segments.json": "SCOPE-URI-001",
     ROOT / "fixtures/invalid/service-missing-unit.json": "SCOPE-URI-002",
+    ROOT / "fixtures/invalid/service-seven-segments.json": "SCOPE-URI-002",
     ROOT / "fixtures/invalid/project-uppercase-org.json": "SCOPE-URI-001",
     ROOT / "fixtures/invalid/path-traversal.json": "SCOPE-PATH-001",
+    ROOT / "fixtures/invalid/workspace-path-mismatch.json": "SCOPE-PATH-001",
+    ROOT / "fixtures/invalid/user-skips-workspace.json": "SCOPE-PATH-001",
     ROOT / "fixtures/invalid/descriptor-leaks-secret.json": "SCOPE-SECRET-001",
     ROOT / "fixtures/invalid/binding-scope-mismatch.json": "SCOPE-BIND-001",
     ROOT / "fixtures/invalid/derived-reuses-source-credential.json": "SCOPE-DERIVED-001",

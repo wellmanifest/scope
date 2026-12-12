@@ -3,9 +3,9 @@
   "schema": "wellmanifest.dsl/manifest/v1",
   "id": "wellmanifest.scope",
   "name": "Wellmanifest Project Scope & Service Addressing Standard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "status": "experimental",
-  "purpose": "Normative standard for [domain]/[org]/[project] project hierarchy, scope:// authority URIs, service:// derived unit references, secret-free catalogs, and cross-layer bindings",
+  "purpose": "Normative standard for [domain]/[org]/[project](/[workspace](/[user])) hierarchy, scope:// authority URIs, service:// derived unit references, secret-free catalogs, and cross-layer bindings",
   "domain": "project-scope-addressing",
   "owners": [
     {
@@ -44,13 +44,13 @@
       "id": "schema:scope-uri",
       "path": "schemas/scope-uri.schema.json",
       "mediaType": "application/schema+json",
-      "purpose": "JSON Schema primitives for [domain]/[org]/[project], scope://, service://, and opaque credential_ref"
+      "purpose": "JSON Schema primitives for project, workspace and user tiers, scope://, service://, and opaque credential_ref"
     },
     {
       "id": "schema:project-tree",
       "path": "schemas/project-tree.schema.json",
       "mediaType": "application/schema+json",
-      "purpose": "JSON Schema for domain/org/project project trees and derived VM/LLM services"
+      "purpose": "JSON Schema for domain/org/project/workspace/user trees and derived VM/LLM services"
     },
     {
       "id": "schema:service-catalog",
@@ -68,7 +68,7 @@
       "id": "doc:specification",
       "path": "docs/SPEC.md",
       "mediaType": "text/markdown",
-      "purpose": "Normative grammar, path bijection, secret-free and derived-isolation rules"
+      "purpose": "Normative grammar, tier hierarchy, path bijection, secret-free and derived-isolation rules"
     },
     {
       "id": "doc:architecture",

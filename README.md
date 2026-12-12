@@ -1,10 +1,10 @@
 # wellmanifest/scope
 
-Normative Wellmanifest domain pack for **`[domain]/[org]/[project]`** project structure,
-**`scope://<domain>/<org>/<project>`** authority scopes, **`service://<domain>/<org>/<project>/<service>`**
-derived service addressing, and cross-layer project custody/identity/delivery bindings.
+Normative Wellmanifest domain pack for **`[domain]/[org]/[project]`** project structure
+with **`[workspace]`** and **`[user]`** tiers, **`scope://`** authority scopes,
+**`service://`** derived service addressing, and cross-layer project custody/identity/delivery bindings.
 
-Status: `0.1.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & ESM reference parsers, and conformance test suite.
+Status: `0.2.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & ESM reference parsers, and conformance test suite.
 
 ## HOME vs ADOPT (boundary matrix)
 
@@ -19,8 +19,8 @@ Status: `0.1.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & E
 
 | Concern | HOME | Notes |
 | --- | --- | --- |
-| **`[domain]/[org]/[project]` path & `scope://` / `service://` grammar** | **this pack** | Exact 3-segment scope and 4-segment service addressing |
-| **Project tree (`wellmanifest.scope/project-tree/v1`)** | **this pack** | Domain → Org → Project hierarchy with secret-free service descriptors |
+| **`[domain]/[org]/[project]/[workspace]/[user]` hierarchy & `scope://` / `service://` grammar** | **this pack** | 3-5 segment scopes and 4-6 segment services; workspace/user always narrow a single parent |
+| **Project tree (`wellmanifest.scope/project-tree/v1`)** | **this pack** | Domain → Org → Project → Workspace → User hierarchy with secret-free service descriptors |
 | **Cross-layer scope binding (`wellmanifest.scope/binding/v1`)** | **this pack** | Proves PersonAuth, Lockerless, Twinerd, TellMesh, and OQLLM name the same project |
 | **Derived-service credential separation** | **this pack** | Source Lockerless credential ref ≠ derived service credential ref (`SCOPE-DERIVED-001`) |
 | Secret encryption & bounded leasing | `wellmanifest/secrets` | Implemented by `lockerless/credential-vault` and `lockerless/lockerless-com` |
@@ -33,13 +33,16 @@ Status: `0.1.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & E
 
 ## Core Principles
 
-1. **Exact Segment Grammar (`SCOPE-URI-001`, `SCOPE-URI-002`)**:
-   - `scope://<domain>/<org>/<project>` has **3 segments** (where authority applies).
-   - `service://<domain>/<org>/<project>/<service>` has **4 segments** (which running unit inside that project).
+1. **Tiered Segment Grammar (`SCOPE-URI-001`, `SCOPE-URI-002`)**:
+   - `scope://<domain>/<org>/<project>` has **3 segments** (project tier).
+   - `scope://<domain>/<org>/<project>/<workspace>` has **4 segments** (workspace tier).
+   - `scope://<domain>/<org>/<project>/<workspace>/<user>` has **5 segments** (user tier).
+   - `service://` is always a scope URI plus exactly one trailing `<service>` segment (**4-6 segments**).
    - `<domain>`: `^[a-z0-9][a-z0-9.-]{0,62}$` (no `..`, no trailing `.` or `-`).
-   - `<org>`, `<project>`, `<service>`: `^[a-z0-9][a-z0-9-]{0,62}$` (no trailing `-`).
+   - `<org>`, `<project>`, `<workspace>`, `<user>`, `<service>`: `^[a-z0-9][a-z0-9-]{0,62}$` (no trailing `-`).
 2. **Path Bijection (`SCOPE-PATH-001`)**:
-   - `[domain]/[org]/[project]` (`<domain>/<org>/<project>`) maps 1:1 with `scope://<domain>/<org>/<project>`.
+   - `[domain]/[org]/[project]` maps 1:1 with `scope://<domain>/<org>/<project>`.
+   - Each workspace narrows exactly one project; each user narrows exactly one workspace. Segments are never skipped.
 3. **Zero Secrets in Scope & Service Documents (`SCOPE-SECRET-001`)**:
    - Project trees, catalogs, and bindings carry opaque `credential_ref` pointers (`{entry, field, origin}`), never secret keys or bearer tokens.
 4. **Cross-Layer Scope Equality (`SCOPE-BIND-001`)**:

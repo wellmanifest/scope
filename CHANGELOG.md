@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 (2026-12-12)
+- Extend the hierarchy from `[domain]/[org]/[project]` to
+  `[domain]/[org]/[project]/[workspace]/[user]`.
+- `scope://` now accepts 3 (project), 4 (workspace) or 5 (user) segments;
+  `service://` is exactly the scope URI plus one `<service>` segment (4-6).
+- Project trees gain nested `workspaces[].users[]` with per-tier services.
+- Cross-layer bindings may deliver a service from the binding scope or an
+  ancestor within the same project.
+- Backward compatible: every 0.1.0 project path, scope and service remains valid.
+
 ## 0.1.0 (2026-12-06)
 - Initial normative standard pack for `[domain]/[org]/[project]` project structure,
   `scope://<domain>/<org>/<project>` authority scopes, `service://<domain>/<org>/<project>/<service>`
