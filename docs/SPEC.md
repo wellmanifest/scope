@@ -1,6 +1,6 @@
 # Wellmanifest Scope Specification (`wellmanifest/scope`)
 
-Version: `0.1.0`  
+Version: `0.2.0`  
 Domain: `project-scope-addressing`  
 Status: Normative Specification
 
@@ -9,9 +9,9 @@ Status: Normative Specification
 ## 1. Purpose
 
 `wellmanifest/scope` defines the single addressing and project-structuring standard
-for `[domain]/[org]/[project]` across identity (PersonAuth), secret custody
-(Lockerless), VM/noVNC runtimes (Twinerd), service delivery & grants (TellMesh),
-and LLM consumption (OQLLM).
+for `[domain]/[org]/[project]` and its narrower `[workspace]` and `[user]` tiers
+across identity (PersonAuth), secret custody (Lockerless), VM/noVNC runtimes
+(Twinerd), service delivery & grants (TellMesh), and LLM consumption (OQLLM).
 
 ## 2. Addressing Grammar
 
@@ -19,18 +19,40 @@ and LLM consumption (OQLLM).
 - **`<domain>`**: `^[a-z0-9][a-z0-9.-]{0,62}$` — MUST NOT contain `..` and MUST NOT end with `.` or `-`. May be a bare brand/service label (`personauth`, `lockerless`, `twinerd`) or DNS domain (`twinerd.com`, `oqllm.com`).
 - **`<org>`** (synonymous with `organization` in JSON projections): `^[a-z0-9][a-z0-9-]{0,62}$`, MUST NOT end with `-`.
 - **`<project>`**: `^[a-z0-9][a-z0-9-]{0,62}$`, MUST NOT end with `-`.
+- **`<workspace>`**: `^[a-z0-9][a-z0-9-]{0,62}$`, MUST NOT end with `-`.
+- **`<user>`**: `^[a-z0-9][a-z0-9-]{0,62}$`, MUST NOT end with `-`. This is a
+  human/workload handle, not the PersonAuth `sub` (`pa_...`); the authenticated
+  subject stays in the binding `identity.sub` field.
 - **`<service>`**: `^[a-z0-9][a-z0-9-]{0,62}$`, MUST NOT end with `-`.
 
-### 2.2 Canonical Forms
-- **Project path**: `<domain>/<org>/<project>` (3 slash-separated segments, no scheme, no leading/trailing `/`, no `.` or `..` segments).
-- **Authority scope URI (`SCOPE-URI-001`)**: `scope://<domain>/<org>/<project>` (3 segments). Answers **where** authority and custody apply.
-- **Service reference URI (`SCOPE-URI-002`)**: `service://<domain>/<org>/<project>/<service>` (4 segments). Answers **which running unit** inside that project is addressed.
+### 2.2 Hierarchy
 
-### 2.3 Path Bijection (`SCOPE-PATH-001`)
-Inside `wellmanifest.scope/project-tree/v1`, every project node MUST satisfy:
-- `path == f"{domain}/{org}/{project}"`
-- `scope == f"scope://{domain}/{org}/{project}"`
-- Every `services[].reference` inside that project MUST belong to that exact `scope`.
+```text
+[domain]/[org]/[project]                              project tier
+[domain]/[org]/[project]/[workspace]                  workspace tier
+[domain]/[org]/[project]/[workspace]/[user]           user tier
+```
+
+A workspace always narrows exactly one project. A user always narrows exactly one
+workspace. A segment MUST NOT be skipped: a user address without a workspace is
+not a valid user scope.
+
+### 2.3 Canonical Forms
+- **Project path**: `<domain>/<org>/<project>` (3 slash-separated segments).
+- **Workspace path**: `<domain>/<org>/<project>/<workspace>` (4 segments).
+- **User path**: `<domain>/<org>/<project>/<workspace>/<user>` (5 segments).
+- **Authority scope URI (`SCOPE-URI-001`)**: `scope://<scope path>` (3, 4 or 5 segments). Answers **where** authority and custody apply.
+- **Service reference URI (`SCOPE-URI-002`)**: `service://<scope path>/<service>` (4, 5 or 6 segments). Answers **which running unit** inside that project, workspace or user is addressed.
+
+The service invariant is exact: a service URI is always a valid scope URI with
+one extra `<service>` segment appended.
+
+### 2.4 Path Bijection (`SCOPE-PATH-001`)
+Inside `wellmanifest.scope/project-tree/v1`:
+- A project node MUST satisfy `path == f"{domain}/{org}/{project}"` and `scope == f"scope://{path}"`.
+- A workspace node MUST satisfy `path == f"{project.path}/{workspace}"` and `scope == f"scope://{path}"`.
+- A user node MUST satisfy `path == f"{workspace.path}/{user}"` and `scope == f"scope://{path}"`.
+- Every `services[].reference` MUST name the exact scope of the node that declares it; a service of a workspace MUST NOT be declared under the project node and vice versa.
 
 ## 3. Security & Isolation Invariants
 
@@ -43,21 +65,36 @@ Project trees, service catalogs, and cross-layer bindings MUST NEVER carry secre
 ### 3.2 Cross-Layer Scope Equality (`SCOPE-BIND-001`)
 In `wellmanifest.scope/binding/v1`:
 - `custody.scope`, `runtime.scope`, `delivery.scope`, and optional `consumer.scope` MUST equal the top-level `scope`.
-- `delivery.service_ref` MUST parse as a `service://` URI whose `scope` equals top-level `scope`.
+- `delivery.service_ref` MUST parse as a `service://` URI whose scope equals the top-level scope or is an ancestor of it (a user binding may deliver a workspace-level or project-level service, but never a service from a different project).
 
 ### 3.3 Derived Service Isolation (`SCOPE-DERIVED-001`)
 When a running service (such as an OpenAI/OpenAPI LLM endpoint or noVNC gateway) is derived from one or more source Lockerless credentials:
 - `derived_credential_ref` MUST NOT reference the same `(entry, origin)` pair as `derived_from_credential_ref`.
 - Downstream consumers (such as `oqllm.com`) receive TellMesh grants/permits bound to the derived service, never leases to the underlying source credentials.
 
+### 3.4 Tier Monotonicity
+Authority at a scope MUST NOT silently widen or narrow when projected to another layer:
+- A workspace scope inherits from exactly one project scope; a user scope inherits from exactly one workspace scope.
+- A document declaring a scope at one tier MUST NOT claim resources of a sibling tier (for example, two users of the same workspace cannot share a user-tier service reference).
+- Credential entries MAY be shared at project tier, but any service exposed to a workspace or user MUST carry its own derived credential reference as required by `SCOPE-DERIVED-001`.
+
 ## 4. Diagnostic Codes
 
 | Code | Meaning |
 | --- | --- |
-| `SCOPE-URI-001` | Invalid `scope://<domain>/<org>/<project>` URI or wrong segment count |
-| `SCOPE-URI-002` | Invalid `service://<domain>/<org>/<project>/<service>` URI or missing/extra segments |
-| `SCOPE-PATH-001` | Invalid `[domain]/[org]/[project]` path or path/URI mismatch |
+| `SCOPE-URI-001` | Invalid `scope://` URI: wrong scheme, wrong segment count (not 3-5), or invalid segment |
+| `SCOPE-URI-002` | Invalid `service://` URI: wrong segment count (not 4-6) or missing/extra segments |
+| `SCOPE-PATH-001` | Invalid path, path/URI mismatch, or workspace/user placed under the wrong parent |
 | `SCOPE-SECRET-001` | Secret key or secret token prefix detected in a metadata document |
 | `SCOPE-BIND-001` | Cross-layer binding mixes scopes or `service_ref` belongs to another project |
 | `SCOPE-DERIVED-001` | Derived service reuses source credential entry instead of isolated derived entry |
 | `SCOPE-SCHEMA-001` | Missing required schema identifier or malformed document structure |
+
+## 5. Compatibility
+
+`0.2.0` is an additive tier extension:
+- Every valid `0.1.0` project path, `scope://` URI, `service://` reference and
+  document remains valid.
+- Values that `0.1.0` rejected because they carried a fourth scope segment are
+  now workspace scopes; consumers MUST update their parsers to accept them.
+- The `organization` JSON alias for `org` remains supported.

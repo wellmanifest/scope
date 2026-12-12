@@ -1,6 +1,24 @@
 # Cross-Ecosystem Architecture (`wellmanifest/scope`)
 
-## Role Separation Across `[domain]/[org]/[project]`
+## Scope Tiers
+
+```text
+[domain]/[org]/[project]                              project authority & credentials
+        └── [workspace]                               team, VM pool or environment
+                  └── [user]                          human/workload handle
+
+scope://<domain>/<org>/<project>                      project scope (3 segments)
+scope://<domain>/<org>/<project>/<workspace>          workspace scope (4 segments)
+scope://<domain>/<org>/<project>/<workspace>/<user>   user scope (5 segments)
+service://<scope path>/<service>                      service of that exact scope (4-6)
+```
+
+A workspace narrows exactly one project and a user narrows exactly one workspace.
+The project owns credential references; workspaces and users own services that
+may be derived from those credentials, with separate derived credential refs.
+
+
+## Role Separation Across Scope Tiers
 
 ```text
 [PersonAuth: personauth.com]

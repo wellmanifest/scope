@@ -28,18 +28,51 @@ class ScopeStandardTests(unittest.TestCase):
     def test_conformance_suite_passes(self) -> None:
         report = run_all()
         self.assertTrue(report["ok"])
-        self.assertEqual(len(report["valid_fixtures"]), 3)
-        self.assertEqual(len(report["invalid_fixtures_rejected"]), 7)
+        self.assertEqual(len(report["valid_fixtures"]), 6)
+        self.assertEqual(len(report["invalid_fixtures_rejected"]), 10)
 
     def test_project_path_and_scope_bijection(self) -> None:
         scope = parse_scope("scope://twinerd.com/heyasa/llm-pool")
         path_scope = parse_project_path("twinerd.com/heyasa/llm-pool")
         self.assertEqual(scope, path_scope)
+        self.assertEqual(scope.tier, "project")
+        self.assertEqual(scope.path, "twinerd.com/heyasa/llm-pool")
         self.assertEqual(scope.project_path, "twinerd.com/heyasa/llm-pool")
         self.assertEqual(scope.org, "heyasa")
         self.assertEqual(scope.organization, "heyasa")
         svc = parse_service_ref("service://twinerd.com/heyasa/llm-pool/vm-01-llm")
         self.assertEqual(svc.scope, scope)
+        self.assertEqual(svc.tier, "project")
+
+    def test_workspace_and_user_tiers(self) -> None:
+        workspace = parse_scope("scope://twinerd.com/heyasa/llm-pool/vm-01")
+        user = parse_scope("scope://twinerd.com/heyasa/llm-pool/vm-01/tom")
+        self.assertEqual(workspace.tier, "workspace")
+        self.assertEqual(user.tier, "user")
+        self.assertEqual(workspace.parent, parse_scope("scope://twinerd.com/heyasa/llm-pool"))
+        self.assertEqual(user.parent, workspace)
+        self.assertTrue(workspace.is_ancestor_of(user))
+        self.assertEqual(
+            parse_project_path("twinerd.com/heyasa/llm-pool/vm-01/tom"), user
+        )
+        ws_service = parse_service_ref(
+            "service://twinerd.com/heyasa/llm-pool/vm-01/novnc"
+        )
+        user_service = parse_service_ref(
+            "service://twinerd.com/heyasa/llm-pool/vm-01/tom/llm"
+        )
+        self.assertEqual(ws_service.scope, workspace)
+        self.assertEqual(ws_service.tier, "workspace")
+        self.assertEqual(user_service.scope, user)
+        self.assertEqual(user_service.tier, "user")
+
+    def test_rejects_skipped_tier_and_overflow(self) -> None:
+        with self.assertRaises(ScopeError) as ctx:
+            parse_scope("scope://a/b/c/d/e/f")
+        self.assertEqual(ctx.exception.code, "SCOPE-URI-001")
+        with self.assertRaises(ScopeError) as ctx2:
+            parse_service_ref("service://a/b/c/d/e/f/g")
+        self.assertEqual(ctx2.exception.code, "SCOPE-URI-002")
 
     def test_rejects_secret_prefixes_and_keys(self) -> None:
         with self.assertRaises(ScopeError) as ctx:
@@ -57,8 +90,12 @@ class ScopeStandardTests(unittest.TestCase):
 import * as ref from {json.dumps((STANDARD_DIR / "reference.mjs").as_uri())};
 const s = ref.parseScope("scope://twinerd.com/heyasa/llm-pool");
 const p = ref.parseProjectPath("twinerd.com/heyasa/llm-pool");
-const svc = ref.parseServiceRef("service://twinerd.com/heyasa/llm-pool/vm-01-llm");
-if (s.uri !== p.uri || svc.scope.uri !== s.uri) process.exit(2);
+const ws = ref.parseScope("scope://twinerd.com/heyasa/llm-pool/vm-01");
+const user = ref.parseScope("scope://twinerd.com/heyasa/llm-pool/vm-01/tom");
+const svc = ref.parseServiceRef("service://twinerd.com/heyasa/llm-pool/vm-01/tom/llm");
+if (s.uri !== p.uri || svc.scope.uri !== user.uri) process.exit(2);
+if (ws.tier !== "workspace" || user.tier !== "user" || svc.tier !== "user") process.exit(5);
+if (!ws.isAncestorOf(user) || user.parent.uri !== ws.uri) process.exit(6);
 let errCode = "";
 try {{ ref.parseProjectPath("twinerd.com/../llm-pool"); }} catch (e) {{ errCode = e.code; }}
 if (errCode !== "SCOPE-PATH-001") process.exit(3);
