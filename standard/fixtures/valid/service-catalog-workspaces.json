@@ -1,0 +1,20 @@
+{
+  "schema": "wellmanifest.scope/service-catalog/v1",
+  "services": [
+    {
+      "reference": "service://twinerd.com/heyasa/llm-pool/gateway",
+      "kind": "http",
+      "endpoint": "https://twinerd.com/vm-01/gateway"
+    },
+    {
+      "reference": "service://twinerd.com/heyasa/llm-pool/vm-01/novnc",
+      "kind": "novnc",
+      "endpoint": "https://twinerd.com/vm-01/novnc"
+    },
+    {
+      "reference": "service://twinerd.com/heyasa/llm-pool/vm-01/tom/llm",
+      "kind": "llm-openai",
+      "endpoint": "https://twinerd.com/vm-01/llm"
+    }
+  ]
+}

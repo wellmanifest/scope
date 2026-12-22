@@ -1,7 +1,8 @@
-// Dependency-free ESM reference parser and validator for wellmanifest/scope v0.2.0.
+// Dependency-free ESM reference parser and validator for wellmanifest/scope v0.3.0.
 //
 // scope://<domain>/<org>/<project>[/<workspace>[/<user>]]
 // service://<scope>[/<service>]  (a scope URI plus exactly one trailing service segment)
+// device://<PersonAuth sub>/<device>  (a person's computer; not a scope tier and never a grant)
 
 const DOMAIN_PATTERN = "[a-z0-9][a-z0-9.-]{0,62}";
 const LABEL_PATTERN = "[a-z0-9][a-z0-9-]{0,62}";
@@ -15,6 +16,8 @@ export const SCOPE_RE = new RegExp(
 export const SERVICE_RE = new RegExp(
   `^service://(${DOMAIN_PATTERN})/(${LABEL_PATTERN})/(${LABEL_PATTERN})(?:/(${LABEL_PATTERN}))?(?:/(${LABEL_PATTERN}))?/(${LABEL_PATTERN})$`,
 );
+
+export const DEVICE_RE = new RegExp(`^device://(pa_[0-9a-f]{24})/(${LABEL_PATTERN})$`);
 
 export const SECRET_KEYS = new Set([
   "cookie",
@@ -160,6 +163,19 @@ export function parseServiceRef(value) {
   checkLabel(service, "service", "SCOPE-URI-002");
   const scope = scopeFromGroups([domain, org, project, workspace, user], "SCOPE-URI-002");
   return { scope, service, tier: scope.tier, uri: `service://${scope.path}/${service}` };
+}
+
+export function parseDeviceRef(value) {
+  if (typeof value !== "string") {
+    throw new ScopeError("SCOPE-URI-003", "Device reference must be a string");
+  }
+  const match = DEVICE_RE.exec(value.trim());
+  if (!match) {
+    throw new ScopeError("SCOPE-URI-003", `Expected device://<PersonAuth sub>/<device>, got ${value}`);
+  }
+  const [, account, device] = match;
+  checkLabel(device, "device", "SCOPE-URI-003");
+  return { account, device, uri: `device://${account}/${device}` };
 }
 
 export function parseProjectPath(value) {

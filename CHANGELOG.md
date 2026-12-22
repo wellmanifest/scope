@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 (2026-12-22)
+- Add `device://<PersonAuth sub>/<device>` for a person's computer. It is an axis
+  beside the scope hierarchy, not a sixth tier.
+- `runtime` of a binding accepts `device_ref`. It requires `vm_id`, `device_ref` or
+  both, and the device must belong to `identity.sub` (`SCOPE-DEVICE-001`).
+- Add the seven fixtures that 0.2.0 listed but did not contain, so the conformance
+  suite passes again.
+- Backward compatible for documents. A reader of bindings must accept a missing `vm_id`.
+
 ## 0.2.0 (2026-12-12)
 - Extend the hierarchy from `[domain]/[org]/[project]` to
   `[domain]/[org]/[project]/[workspace]/[user]`.

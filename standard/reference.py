@@ -1,4 +1,4 @@
-"""Dependency-free Python reference parser and validator for wellmanifest/scope v0.2.0.
+"""Dependency-free Python reference parser and validator for wellmanifest/scope v0.3.0.
 
 Addressing hierarchy:
 
@@ -15,6 +15,10 @@ Addressing hierarchy:
     service://<user scope>/<service>                      user service (6)
 
 A service reference is always its scope URI plus one trailing `<service>` segment.
+
+    device://<account>/<device>                           a person's computer
+
+A device belongs to one PersonAuth account. It is not a scope tier and grants nothing.
 """
 
 from __future__ import annotations
@@ -32,11 +36,14 @@ __all__ = [
     "SECRET_KEYS",
     "SECRET_VALUE_PREFIXES",
     "ALLOWED_REF_FIELDS",
+    "DEVICE_RE",
+    "DeviceReference",
     "Scope",
     "ServiceReference",
     "ScopeError",
     "parse_scope",
     "parse_service_ref",
+    "parse_device_ref",
     "parse_project_path",
     "assert_secret_free",
     "validate_project_tree",
@@ -64,6 +71,9 @@ SERVICE_RE = re.compile(
     rf"^service://({DOMAIN_PATTERN})/({LABEL_PATTERN})/({LABEL_PATTERN})"
     rf"(?:/({LABEL_PATTERN}))?(?:/({LABEL_PATTERN}))?/({LABEL_PATTERN})$"
 )
+
+# The owner is the opaque PersonAuth subject, so an address reveals no name or e-mail.
+DEVICE_RE = re.compile(rf"^device://(pa_[0-9a-f]{{24}})/({LABEL_PATTERN})$")
 
 SECRET_KEYS = frozenset(
     {
@@ -237,6 +247,19 @@ class ServiceReference:
         return f"service://{self.scope.path}/{self.service}"
 
 
+@dataclass(frozen=True)
+class DeviceReference:
+    account: str
+    device: str
+
+    @property
+    def uri(self) -> str:
+        return f"device://{self.account}/{self.device}"
+
+    def __str__(self) -> str:
+        return self.uri
+
+
 def _check_domain(domain: str, code: str) -> None:
     if ".." in domain or domain.endswith(".") or domain.endswith("-"):
         raise ScopeError(code, f"Invalid domain segment {domain!r}")
@@ -294,6 +317,20 @@ def parse_service_ref(value: str) -> ServiceReference:
     scope = _scope_from_groups(tuple(scope_groups), "SCOPE-URI-002")
     _check_label(service, "service", "SCOPE-URI-002")
     return ServiceReference(scope=scope, service=service)
+
+
+def parse_device_ref(value: str) -> DeviceReference:
+    if not isinstance(value, str):
+        raise ScopeError("SCOPE-URI-003", "Device reference must be a string")
+    match = DEVICE_RE.fullmatch(value.strip())
+    if match is None:
+        raise ScopeError(
+            "SCOPE-URI-003",
+            "Expected device://<PersonAuth sub>/<device>, got " + repr(value),
+        )
+    account, device = match.groups()
+    _check_label(device, "device", "SCOPE-URI-003")
+    return DeviceReference(account=account, device=device)
 
 
 def parse_project_path(value: str) -> Scope:
@@ -564,6 +601,17 @@ def validate_scope_binding(doc: Mapping[str, Any]) -> None:
                 "SCOPE-BIND-001",
                 f"{section}.scope ({block_scope}) differs from binding scope ({top_scope})",
             )
+    runtime = doc["runtime"]
+    if "device_ref" in runtime:
+        device = parse_device_ref(runtime["device_ref"])
+        identity = doc.get("identity")
+        if not isinstance(identity, Mapping) or identity.get("sub") != device.account:
+            raise ScopeError(
+                "SCOPE-DEVICE-001",
+                f"runtime.device_ref ({device}) does not belong to identity.sub",
+            )
+    elif not isinstance(runtime.get("vm_id"), str):
+        raise ScopeError("SCOPE-SCHEMA-001", "runtime requires vm_id, device_ref or both")
     s_ref = parse_service_ref(doc["delivery"].get("service_ref"))
     if not s_ref.scope.is_ancestor_of(top_scope):
         raise ScopeError(

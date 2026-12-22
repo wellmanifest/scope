@@ -18,6 +18,7 @@ from conformance import run_all  # noqa: E402
 from reference import (  # noqa: E402
     ScopeError,
     assert_secret_free,
+    parse_device_ref,
     parse_project_path,
     parse_scope,
     parse_service_ref,
@@ -28,8 +29,8 @@ class ScopeStandardTests(unittest.TestCase):
     def test_conformance_suite_passes(self) -> None:
         report = run_all()
         self.assertTrue(report["ok"])
-        self.assertEqual(len(report["valid_fixtures"]), 6)
-        self.assertEqual(len(report["invalid_fixtures_rejected"]), 10)
+        self.assertEqual(len(report["valid_fixtures"]), 8)
+        self.assertEqual(len(report["invalid_fixtures_rejected"]), 13)
 
     def test_project_path_and_scope_bijection(self) -> None:
         scope = parse_scope("scope://twinerd.com/heyasa/llm-pool")
@@ -74,6 +75,24 @@ class ScopeStandardTests(unittest.TestCase):
             parse_service_ref("service://a/b/c/d/e/f/g")
         self.assertEqual(ctx2.exception.code, "SCOPE-URI-002")
 
+    def test_devices_belong_to_an_account(self) -> None:
+        owner = "pa_0123456789abcdef01234567"
+        device = parse_device_ref(f"device://{owner}/lenovo-t14")
+        self.assertEqual((device.account, device.device), (owner, "lenovo-t14"))
+        self.assertEqual(parse_device_ref(device.uri), device)
+        for wrong in (
+            "device://tom/lenovo",
+            f"device://{owner}",
+            f"device://{owner}/lenovo/extra",
+            f"device://{owner}/Lenovo",
+            f"device://{owner}/lenovo-",
+            f"scope://{owner}/lenovo",
+            None,
+        ):
+            with self.assertRaises(ScopeError) as ctx:
+                parse_device_ref(wrong)
+            self.assertEqual(ctx.exception.code, "SCOPE-URI-003")
+
     def test_rejects_secret_prefixes_and_keys(self) -> None:
         with self.assertRaises(ScopeError) as ctx:
             assert_secret_free({"note": "pa_at_1234567890abcdef"})
@@ -96,6 +115,13 @@ const svc = ref.parseServiceRef("service://twinerd.com/heyasa/llm-pool/vm-01/tom
 if (s.uri !== p.uri || svc.scope.uri !== user.uri) process.exit(2);
 if (ws.tier !== "workspace" || user.tier !== "user" || svc.tier !== "user") process.exit(5);
 if (!ws.isAncestorOf(user) || user.parent.uri !== ws.uri) process.exit(6);
+const device = ref.parseDeviceRef("device://pa_0123456789abcdef01234567/lenovo");
+if (device.uri !== "device://pa_0123456789abcdef01234567/lenovo") process.exit(7);
+for (const wrong of ["device://tom/lenovo", device.uri + "-", device.uri + "/x", null]) {{
+  let code = "";
+  try {{ ref.parseDeviceRef(wrong); }} catch (e) {{ code = e.code; }}
+  if (code !== "SCOPE-URI-003") process.exit(8);
+}}
 let errCode = "";
 try {{ ref.parseProjectPath("twinerd.com/../llm-pool"); }} catch (e) {{ errCode = e.code; }}
 if (errCode !== "SCOPE-PATH-001") process.exit(3);
