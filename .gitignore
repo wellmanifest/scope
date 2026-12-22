@@ -5,3 +5,12 @@ __pycache__/
 .venv/
 *.egg-info/
 .DS_Store
+
+# Repository-local worktrees and operational state
+/.worktrees/
+/.subactor/leases/
+/.subactor/sessions/
+/.subactor/recovery/
+/.subactor/receipts/
+/.subactor/cache/
+/.subactor/snapshots/
