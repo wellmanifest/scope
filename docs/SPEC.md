@@ -1,6 +1,6 @@
 # Wellmanifest Scope Specification (`wellmanifest/scope`)
 
-Version: `0.2.0`  
+Version: `0.3.0`  
 Domain: `project-scope-addressing`  
 Status: Normative Specification
 
@@ -47,7 +47,16 @@ not a valid user scope.
 The service invariant is exact: a service URI is always a valid scope URI with
 one extra `<service>` segment appended.
 
-### 2.4 Path Bijection (`SCOPE-PATH-001`)
+### 2.4 Devices (`SCOPE-URI-003`)
+- **Device reference URI**: `device://<account>/<device>`. Answers **on which computer** something runs.
+- **`<account>`**: the opaque PersonAuth subject, `^pa_[0-9a-f]{24}$`. A handle or e-mail MUST NOT be used.
+- **`<device>`**: `^[a-z0-9][a-z0-9-]{0,62}$`, MUST NOT end with `-`, and unique within the account.
+
+A device is not a scope tier. One computer often serves several projects. As a sixth
+segment it would have one address per project, and revoking a lost computer would
+need one change per address. A `scope://` or `service://` URI MUST NOT contain a device segment for this purpose.
+
+### 2.5 Path Bijection (`SCOPE-PATH-001`)
 Inside `wellmanifest.scope/project-tree/v1`:
 - A project node MUST satisfy `path == f"{domain}/{org}/{project}"` and `scope == f"scope://{path}"`.
 - A workspace node MUST satisfy `path == f"{project.path}/{workspace}"` and `scope == f"scope://{path}"`.
@@ -72,7 +81,14 @@ When a running service (such as an OpenAI/OpenAPI LLM endpoint or noVNC gateway)
 - `derived_credential_ref` MUST NOT reference the same `(entry, origin)` pair as `derived_from_credential_ref`.
 - Downstream consumers (such as `oqllm.com`) receive TellMesh grants/permits bound to the derived service, never leases to the underlying source credentials.
 
-### 3.4 Tier Monotonicity
+### 3.4 Device Binding (`SCOPE-DEVICE-001`)
+- `runtime` MUST contain `vm_id`, `device_ref` or both. Both together name a VM and the computer that hosts it.
+- The account of `runtime.device_ref` MUST equal `identity.sub`.
+- A device reference is an identifier, never a credential or a grant. Connecting a computer MUST NOT by itself allow any action on it.
+- An action on a device requires a grant that names the device, the scope, the operation and the expiry. TellMesh issues such grants; their format is outside this specification.
+- Revoking a device MUST end its grants in every scope.
+
+### 3.5 Tier Monotonicity
 Authority at a scope MUST NOT silently widen or narrow when projected to another layer:
 - A workspace scope inherits from exactly one project scope; a user scope inherits from exactly one workspace scope.
 - A document declaring a scope at one tier MUST NOT claim resources of a sibling tier (for example, two users of the same workspace cannot share a user-tier service reference).
@@ -84,13 +100,19 @@ Authority at a scope MUST NOT silently widen or narrow when projected to another
 | --- | --- |
 | `SCOPE-URI-001` | Invalid `scope://` URI: wrong scheme, wrong segment count (not 3-5), or invalid segment |
 | `SCOPE-URI-002` | Invalid `service://` URI: wrong segment count (not 4-6) or missing/extra segments |
+| `SCOPE-URI-003` | Invalid `device://` URI: owner is not a PersonAuth subject, or wrong device label |
 | `SCOPE-PATH-001` | Invalid path, path/URI mismatch, or workspace/user placed under the wrong parent |
 | `SCOPE-SECRET-001` | Secret key or secret token prefix detected in a metadata document |
 | `SCOPE-BIND-001` | Cross-layer binding mixes scopes or `service_ref` belongs to another project |
+| `SCOPE-DEVICE-001` | Device in a binding belongs to another account |
 | `SCOPE-DERIVED-001` | Derived service reuses source credential entry instead of isolated derived entry |
 | `SCOPE-SCHEMA-001` | Missing required schema identifier or malformed document structure |
 
 ## 5. Compatibility
+
+`0.3.0` adds the device axis:
+- Every valid `0.2.0` URI and document remains valid.
+- A binding may now omit `runtime.vm_id` when it has `runtime.device_ref`. Readers of bindings MUST accept this.
 
 `0.2.0` is an additive tier extension:
 - Every valid `0.1.0` project path, `scope://` URI, `service://` reference and

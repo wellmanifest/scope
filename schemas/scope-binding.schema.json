@@ -38,9 +38,11 @@
     "runtime": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["scope", "vm_id", "session_ref"],
+      "required": ["scope", "session_ref"],
+      "anyOf": [{ "required": ["vm_id"] }, { "required": ["device_ref"] }],
       "properties": {
         "scope": { "$ref": "scope-uri.schema.json#/$defs/ScopeUri" },
+        "device_ref": { "$ref": "scope-uri.schema.json#/$defs/DeviceRefUri" },
         "vm_id": { "$ref": "scope-uri.schema.json#/$defs/LabelSegment" },
         "session_ref": { "type": "string", "pattern": "^session://[a-z0-9-]+/[a-zA-Z0-9._-]+$" }
       }

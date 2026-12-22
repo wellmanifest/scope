@@ -1,0 +1,10 @@
+{
+  "schema": "wellmanifest.scope/service-catalog/v1",
+  "services": [
+    {
+      "reference": "service://twinerd.com/heyasa/llm-pool/vm-01/tom/llm/extra",
+      "kind": "http",
+      "endpoint": "https://twinerd.com/vm-01/extra"
+    }
+  ]
+}

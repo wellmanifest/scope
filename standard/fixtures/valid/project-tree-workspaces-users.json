@@ -1,0 +1,52 @@
+{
+  "schema": "wellmanifest.scope/project-tree/v1",
+  "domains": [
+    {
+      "domain": "twinerd.com",
+      "orgs": [
+        {
+          "org": "heyasa",
+          "projects": [
+            {
+              "domain": "twinerd.com",
+              "org": "heyasa",
+              "project": "llm-pool",
+              "path": "twinerd.com/heyasa/llm-pool",
+              "scope": "scope://twinerd.com/heyasa/llm-pool",
+              "credential_refs": [],
+              "services": [],
+              "workspaces": [
+                {
+                  "workspace": "vm-01",
+                  "path": "twinerd.com/heyasa/llm-pool/vm-01",
+                  "scope": "scope://twinerd.com/heyasa/llm-pool/vm-01",
+                  "services": [
+                    {
+                      "reference": "service://twinerd.com/heyasa/llm-pool/vm-01/novnc",
+                      "kind": "novnc",
+                      "endpoint": "https://twinerd.com/vm-01/novnc"
+                    }
+                  ],
+                  "users": [
+                    {
+                      "user": "tom",
+                      "path": "twinerd.com/heyasa/llm-pool/vm-01/tom",
+                      "scope": "scope://twinerd.com/heyasa/llm-pool/vm-01/tom",
+                      "services": [
+                        {
+                          "reference": "service://twinerd.com/heyasa/llm-pool/vm-01/tom/llm",
+                          "kind": "llm-openai",
+                          "endpoint": "https://twinerd.com/vm-01/llm"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -4,7 +4,7 @@ Normative Wellmanifest domain pack for **`[domain]/[org]/[project]`** project st
 with **`[workspace]`** and **`[user]`** tiers, **`scope://`** authority scopes,
 **`service://`** derived service addressing, and cross-layer project custody/identity/delivery bindings.
 
-Status: `0.2.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & ESM reference parsers, and conformance test suite.
+Status: `0.3.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & ESM reference parsers, and conformance test suite.
 
 ## HOME vs ADOPT (boundary matrix)
 
@@ -40,6 +40,7 @@ Status: `0.2.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & E
    - `service://` is always a scope URI plus exactly one trailing `<service>` segment (**4-6 segments**).
    - `<domain>`: `^[a-z0-9][a-z0-9.-]{0,62}$` (no `..`, no trailing `.` or `-`).
    - `<org>`, `<project>`, `<workspace>`, `<user>`, `<service>`: `^[a-z0-9][a-z0-9-]{0,62}$` (no trailing `-`).
+   - `device://<PersonAuth sub>/<device>` names a person's computer (`SCOPE-URI-003`). It is a separate axis, not a sixth scope tier.
 2. **Path Bijection (`SCOPE-PATH-001`)**:
    - `[domain]/[org]/[project]` maps 1:1 with `scope://<domain>/<org>/<project>`.
    - Each workspace narrows exactly one project; each user narrows exactly one workspace. Segments are never skipped.
@@ -49,6 +50,10 @@ Status: `0.2.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & E
    - Identity, custody (Lockerless), runtime (Twinerd VM/noVNC), delivery (TellMesh), and consumer (OQLLM) bindings for one project MUST declare the exact same `scope://`.
 5. **Derived Service Isolation (`SCOPE-DERIVED-001`)**:
    - When a VM/service is provisioned using source Lockerless credentials (e.g., to launch noVNC or wrap `claude`/`codex` behind OpenAI/OpenAPI), the exposed service MUST use a distinct `derived_credential_ref` rather than re-exposing the source `credential_ref` entry.
+
+6. **Device Axis (`SCOPE-DEVICE-001`)**:
+   - `scope://` says where authority applies and `device://` says on which computer work runs. One computer can serve many projects without a second address.
+   - A device reference grants nothing. An action on a computer needs a separate grant that names the device, the scope, the operation and the expiry.
 
 ---
 

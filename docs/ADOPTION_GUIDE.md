@@ -15,6 +15,13 @@ Consumers MUST accept the 3-5 segment scope and 4-6 segment service grammar:
 Existing 3-segment project scopes and 4-segment project services stay valid. A
 parser that rejects a fourth scope segment is out of date.
 
+## Devices (`0.3.0`)
+
+| Repository | Current State | Alignment Action |
+| --- | --- | --- |
+| `heyasa/app-heyasa-com` | Computers of an account have a display name and send only their state | Store a device label beside the display name and expose `device://` |
+| `tellmesh/tellmesh-com` | Nodes have IDs such as `linux-8d01` and grants per call | Map each node to one `device://` and name it in the grant |
+
 ## Current Ecosystem Alignment
 
 | Repository | Current State | Alignment Action |

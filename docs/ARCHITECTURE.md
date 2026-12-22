@@ -18,6 +18,19 @@ The project owns credential references; workspaces and users own services that
 may be derived from those credentials, with separate derived credential refs.
 
 
+## Devices Beside the Hierarchy
+
+```text
+PersonAuth account (pa_...)
+   ├── device://pa_.../lenovo ──┐
+   └── device://pa_.../biuro    │  grant = device + scope + operation + expiry (TellMesh)
+                                ▼
+        scope://<domain>/<org>/<project>[/<workspace>[/<user>]]
+```
+
+The account owns the computer, and the scope limits what a grant may do there.
+TellMesh keeps its own node ID and maps it to the device reference.
+
 ## Role Separation Across Scope Tiers
 
 ```text

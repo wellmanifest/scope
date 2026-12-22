@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dependency-free conformance checker for wellmanifest/scope v0.2.0."""
+"""Dependency-free conformance checker for wellmanifest/scope v0.3.0."""
 
 from __future__ import annotations
 
@@ -47,12 +47,17 @@ VALID_FIXTURES = (
     ROOT / "fixtures/valid/service-catalog-workspaces.json",
     ROOT / "fixtures/valid/scope-binding-llm.json",
     ROOT / "fixtures/valid/scope-binding-user.json",
+    ROOT / "fixtures/valid/scope-binding-device.json",
+    ROOT / "fixtures/valid/scope-binding-device-vm.json",
 )
 
 INVALID_FIXTURES = {
     ROOT / "fixtures/invalid/scope-six-segments.json": "SCOPE-URI-001",
     ROOT / "fixtures/invalid/service-missing-unit.json": "SCOPE-URI-002",
     ROOT / "fixtures/invalid/service-seven-segments.json": "SCOPE-URI-002",
+    ROOT / "fixtures/invalid/device-in-scope.json": "SCOPE-URI-003",
+    ROOT / "fixtures/invalid/device-of-another-account.json": "SCOPE-DEVICE-001",
+    ROOT / "fixtures/invalid/runtime-without-place.json": "SCOPE-SCHEMA-001",
     ROOT / "fixtures/invalid/project-uppercase-org.json": "SCOPE-URI-001",
     ROOT / "fixtures/invalid/path-traversal.json": "SCOPE-PATH-001",
     ROOT / "fixtures/invalid/workspace-path-mismatch.json": "SCOPE-PATH-001",
