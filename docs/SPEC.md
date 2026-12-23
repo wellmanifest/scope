@@ -1,6 +1,6 @@
 # Wellmanifest Scope Specification (`wellmanifest/scope`)
 
-Version: `0.3.0`  
+Version: `0.4.0`  
 Domain: `project-scope-addressing`  
 Status: Normative Specification
 
@@ -63,6 +63,26 @@ Inside `wellmanifest.scope/project-tree/v1`:
 - A user node MUST satisfy `path == f"{workspace.path}/{user}"` and `scope == f"scope://{path}"`.
 - Every `services[].reference` MUST name the exact scope of the node that declares it; a service of a workspace MUST NOT be declared under the project node and vice versa.
 
+### 2.6 Availability (`SCOPE-AVAIL-001`)
+A project node MAY declare `availability`:
+
+| `availability` | `revision` | Meaning |
+| --- | --- | --- |
+| `available` | required, `^[0-9a-f]{40}$` | The repository was read at this commit |
+| `reference` | forbidden | Only the address is known; the repository was not confirmed |
+| absent | forbidden | The tree says nothing about availability |
+
+- A failed lookup (for example HTTP 404) means `reference`. It does not prove that the repository does not exist.
+- `available` records an observation. It is not a grant and does not say that the commit is still current.
+
+### 2.7 Project Tree Packages
+A package is a directory that holds a project tree and one directory per project. In a package:
+- Every project entry MUST have a real directory (not a symbolic link) at `<path>`, with a `scope.json` whose `domain`, `org`, `project`, `path` and `scope` equal the entry.
+- Every project directory MUST have exactly one entry.
+- Every entry MUST declare `availability`.
+
+`standard/conformance.py --file <tree> --root <package>` checks these rules. It reads only the package, so it does not verify that a declared revision exists.
+
 ## 3. Security & Isolation Invariants
 
 ### 3.1 Secret-Free Descriptors (`SCOPE-SECRET-001`)
@@ -102,6 +122,7 @@ Authority at a scope MUST NOT silently widen or narrow when projected to another
 | `SCOPE-URI-002` | Invalid `service://` URI: wrong segment count (not 4-6) or missing/extra segments |
 | `SCOPE-URI-003` | Invalid `device://` URI: owner is not a PersonAuth subject, or wrong device label |
 | `SCOPE-PATH-001` | Invalid path, path/URI mismatch, or workspace/user placed under the wrong parent |
+| `SCOPE-AVAIL-001` | Unknown or missing availability status, or a revision that does not match it |
 | `SCOPE-SECRET-001` | Secret key or secret token prefix detected in a metadata document |
 | `SCOPE-BIND-001` | Cross-layer binding mixes scopes or `service_ref` belongs to another project |
 | `SCOPE-DEVICE-001` | Device in a binding belongs to another account |
@@ -109,6 +130,10 @@ Authority at a scope MUST NOT silently widen or narrow when projected to another
 | `SCOPE-SCHEMA-001` | Missing required schema identifier or malformed document structure |
 
 ## 5. Compatibility
+
+`0.4.0` adds `availability` and `revision` to project nodes:
+- Every valid `0.3.0` document remains valid.
+- A `0.3.0` JSON Schema validator rejects the new fields; update it before you emit them.
 
 `0.3.0` adds the device axis:
 - Every valid `0.2.0` URI and document remains valid.

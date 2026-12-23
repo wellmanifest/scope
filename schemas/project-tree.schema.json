@@ -33,6 +33,12 @@
                     "type": "object",
                     "additionalProperties": false,
                     "required": ["scope", "path", "domain", "org", "project"],
+                    "if": {
+                      "required": ["availability"],
+                      "properties": { "availability": { "const": "available" } }
+                    },
+                    "then": { "required": ["revision"] },
+                    "else": { "not": { "required": ["revision"] } },
                     "properties": {
                       "scope": { "$ref": "scope-uri.schema.json#/$defs/ProjectScopeUri" },
                       "path": { "$ref": "scope-uri.schema.json#/$defs/ProjectPath" },
@@ -41,6 +47,8 @@
                       "project": { "$ref": "scope-uri.schema.json#/$defs/LabelSegment" },
                       "display_name": { "type": "string", "maxLength": 128 },
                       "description": { "type": "string", "maxLength": 512 },
+                      "availability": { "type": "string", "enum": ["available", "reference"] },
+                      "revision": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
                       "owner_sub": {
                         "type": "string",
                         "pattern": "^(pa_[0-9a-f]{24}|local:[a-zA-Z0-9._@+-]+)$"

@@ -1,4 +1,4 @@
-"""Dependency-free Python reference parser and validator for wellmanifest/scope v0.3.0.
+"""Dependency-free Python reference parser and validator for wellmanifest/scope v0.4.0.
 
 Addressing hierarchy:
 
@@ -33,6 +33,8 @@ __all__ = [
     "PROJECT_PATH_RE",
     "SCOPE_RE",
     "SERVICE_RE",
+    "AVAILABILITY",
+    "REVISION_RE",
     "SECRET_KEYS",
     "SECRET_VALUE_PREFIXES",
     "ALLOWED_REF_FIELDS",
@@ -56,6 +58,10 @@ LABEL_PATTERN = r"[a-z0-9][a-z0-9-]{0,62}"
 
 DOMAIN_RE = re.compile(rf"^{DOMAIN_PATTERN}$")
 LABEL_RE = re.compile(rf"^{LABEL_PATTERN}$")
+
+# Status of a project entry; `available` is bound to one exact commit.
+AVAILABILITY = frozenset({"available", "reference"})
+REVISION_RE = re.compile(r"[0-9a-f]{40}")
 
 # 3, 4 or 5 segments: project, workspace or user tier.
 PROJECT_PATH_RE = re.compile(
@@ -437,6 +443,26 @@ def _validate_services(
                 )
 
 
+def _validate_availability(node: Mapping[str, Any], path: str) -> None:
+    """A project is `available` at one exact revision, or it is only a `reference`."""
+    revision = node.get("revision")
+    if "availability" in node:
+        status = node["availability"]
+        if not isinstance(status, str) or status not in AVAILABILITY:
+            raise ScopeError("SCOPE-AVAIL-001", f"Unknown availability {status!r} at {path}")
+        if status == "available":
+            if not isinstance(revision, str) or REVISION_RE.fullmatch(revision) is None:
+                raise ScopeError(
+                    "SCOPE-AVAIL-001",
+                    f"available project needs an exact commit revision at {path}",
+                )
+            return
+    if "revision" in node:
+        raise ScopeError(
+            "SCOPE-AVAIL-001", f"revision requires availability 'available' at {path}"
+        )
+
+
 def _validate_users(users: Any, workspace_scope: Scope, path: str) -> None:
     if users is None:
         return
@@ -550,6 +576,7 @@ def validate_project_tree(doc: Mapping[str, Any]) -> None:
                     raise ScopeError("SCOPE-PATH-001", "project domain/org/project fields mismatch tree placement")
                 if scope.domain != domain or scope.org != org:
                     raise ScopeError("SCOPE-PATH-001", "scope URI mismatches parent domain/org node")
+                _validate_availability(p_node, f"$.{scope.project_path}")
                 for idx, cref in enumerate(p_node.get("credential_refs", [])):
                     _validate_credential_ref(cref, f"$.{scope.project_path}.credential_refs[{idx}]")
                 _validate_services(

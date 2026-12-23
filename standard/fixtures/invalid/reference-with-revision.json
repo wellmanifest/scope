@@ -1,0 +1,24 @@
+{
+  "schema": "wellmanifest.scope/project-tree/v1",
+  "domains": [
+    {
+      "domain": "github.com",
+      "orgs": [
+        {
+          "org": "example-org",
+          "projects": [
+            {
+              "scope": "scope://github.com/example-org/unconfirmed",
+              "path": "github.com/example-org/unconfirmed",
+              "domain": "github.com",
+              "org": "example-org",
+              "project": "unconfirmed",
+              "availability": "reference",
+              "revision": "0063e7777b034c26b36a26196f4d68d2739e3756"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

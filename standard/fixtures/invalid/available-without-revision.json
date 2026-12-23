@@ -1,0 +1,23 @@
+{
+  "schema": "wellmanifest.scope/project-tree/v1",
+  "domains": [
+    {
+      "domain": "github.com",
+      "orgs": [
+        {
+          "org": "wellmanifest",
+          "projects": [
+            {
+              "scope": "scope://github.com/wellmanifest/scope",
+              "path": "github.com/wellmanifest/scope",
+              "domain": "github.com",
+              "org": "wellmanifest",
+              "project": "scope",
+              "availability": "available"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
