@@ -52,8 +52,7 @@
           "app/**",
           "lib/**",
           "packages/**",
-          "test/**",
-          "tests/**"
+          "test/**"
         ]
       },
       "governance": {
@@ -73,9 +72,7 @@
           "AGENTS.md",
           "CLAUDE.md",
           "GEMINI.md",
-          "README.md",
           "TODO.md",
-          "CHANGELOG.md",
           ".env.example",
           "goal.yaml",
           "LICENSE*",
@@ -125,7 +122,13 @@
           "events/**",
           "error/**",
           "models/**",
-          "proto/**"
+          "proto/**",
+          "CHANGELOG.md",
+          "README.md",
+          "dsl-manifest.json",
+          "schemas/**",
+          "standard/**",
+          "tests/**"
         ]
       },
       "interfaces": {
