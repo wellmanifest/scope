@@ -4,7 +4,7 @@ Normative Wellmanifest domain pack for **`[domain]/[org]/[project]`** project st
 with **`[workspace]`** and **`[user]`** tiers, **`scope://`** authority scopes,
 **`service://`** derived service addressing, and cross-layer project custody/identity/delivery bindings.
 
-Status: `0.4.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & ESM reference parsers, and conformance test suite.
+Status: `0.5.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & ESM reference parsers, and conformance test suite.
 
 ## HOME vs ADOPT (boundary matrix)
 
@@ -59,6 +59,9 @@ Status: `0.4.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & E
 7. **Explicit Availability (`SCOPE-AVAIL-001`)**:
    - A project entry is `available` at one exact commit, or it is only a `reference`. A valid address never proves that the repository exists or that you may read it.
 
+8. **Selection Is Not Access (`SCOPE-GRANT-001`, `SCOPE-VISIBILITY-001`)**:
+   - Knowing a `scope://` URI gives no access. An export needs a current grant for that scope and audience, and the owner's visibility profile decides which fields it holds.
+
 ---
 
 ## Artifacts
@@ -71,6 +74,7 @@ Status: `0.4.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & E
   - [`schemas/project-tree.schema.json`](schemas/project-tree.schema.json)
   - [`schemas/service-catalog.schema.json`](schemas/service-catalog.schema.json)
   - [`schemas/scope-binding.schema.json`](schemas/scope-binding.schema.json)
+  - [`schemas/scope-export.schema.json`](schemas/scope-export.schema.json)
 - **Reference Parsers**: [`standard/reference.py`](standard/reference.py), [`standard/reference.mjs`](standard/reference.mjs)
 - **Conformance Suite**: [`standard/conformance.py`](standard/conformance.py)
 
@@ -83,6 +87,8 @@ python3 standard/conformance.py --all
 python3 -m unittest discover -s tests -v
 # A package: its tree and its directories map one to one
 python3 standard/conformance.py --file PACKAGE/project-tree.json --root PACKAGE
+# An export holds only the fields that its audience may read
+python3 standard/conformance.py --file EXPORT.json --visibility VISIBILITY.json
 ```
 
 Licensed under Apache-2.0.

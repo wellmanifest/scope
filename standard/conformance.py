@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dependency-free conformance checker for wellmanifest/scope v0.4.0."""
+"""Dependency-free conformance checker for wellmanifest/scope v0.5.0."""
 
 from __future__ import annotations
 
@@ -16,9 +16,12 @@ if str(ROOT) not in sys.path:
 
 from reference import (
     ScopeError,
+    check_export,
+    validate_export,
     validate_project_tree,
     validate_scope_binding,
     validate_service_catalog,
+    validate_visibility,
 )
 
 REQUIRED_FILES = (
@@ -36,6 +39,7 @@ REQUIRED_FILES = (
     PACK / "schemas/project-tree.schema.json",
     PACK / "schemas/service-catalog.schema.json",
     PACK / "schemas/scope-binding.schema.json",
+    PACK / "schemas/scope-export.schema.json",
     ROOT / "reference.py",
     ROOT / "reference.mjs",
 )
@@ -50,6 +54,8 @@ VALID_FIXTURES = (
     ROOT / "fixtures/valid/scope-binding-user.json",
     ROOT / "fixtures/valid/scope-binding-device.json",
     ROOT / "fixtures/valid/scope-binding-device-vm.json",
+    ROOT / "fixtures/valid/visibility-offer.json",
+    ROOT / "fixtures/valid/export-client.json",
 )
 
 INVALID_FIXTURES = {
@@ -68,6 +74,8 @@ INVALID_FIXTURES = {
     ROOT / "fixtures/invalid/descriptor-leaks-secret.json": "SCOPE-SECRET-001",
     ROOT / "fixtures/invalid/binding-scope-mismatch.json": "SCOPE-BIND-001",
     ROOT / "fixtures/invalid/derived-reuses-source-credential.json": "SCOPE-DERIVED-001",
+    ROOT / "fixtures/invalid/export-without-grant.json": "SCOPE-GRANT-001",
+    ROOT / "fixtures/invalid/visibility-unknown-audience.json": "SCOPE-VISIBILITY-001",
 }
 
 
@@ -89,6 +97,10 @@ def validate_document(doc: dict) -> None:
         validate_service_catalog(doc)
     elif schema == "wellmanifest.scope/binding/v1":
         validate_scope_binding(doc)
+    elif schema == "wellmanifest.scope/visibility/v1":
+        validate_visibility(doc)
+    elif schema == "wellmanifest.scope/export/v1":
+        validate_export(doc)
     else:
         raise ScopeError("SCOPE-SCHEMA-001", f"Unrecognized schema {schema!r}")
 
@@ -201,10 +213,17 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         help="With --file: check a project tree against the directories of its package",
     )
+    parser.add_argument(
+        "--visibility",
+        type=Path,
+        help="With --file: check an export against the visibility profile of its owner",
+    )
     parser.add_argument("--json", action="store_true", help="Emit JSON result")
     args = parser.parse_args(argv)
     if args.root and not args.file:
         parser.error("--root requires --file")
+    if args.visibility and not args.file:
+        parser.error("--visibility requires --file")
 
     try:
         if args.file:
@@ -213,6 +232,8 @@ def main(argv: list[str] | None = None) -> int:
             report = {"ok": True, "file": str(args.file)}
             if args.root:
                 report["package"] = check_tree_package(document, args.root)
+            if args.visibility:
+                check_export(document, load_json(args.visibility))
         else:
             report = run_all()
         if args.json:

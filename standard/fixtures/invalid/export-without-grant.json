@@ -1,0 +1,16 @@
+{
+  "schema": "wellmanifest.scope/export/v1",
+  "scope": "scope://example.com/studio/offer",
+  "audience": "client",
+  "data": {
+    "title": "Kitchen",
+    "variants": [
+      {
+        "price": 9500
+      },
+      {
+        "price": 12000
+      }
+    ]
+  }
+}

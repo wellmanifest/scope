@@ -1,6 +1,6 @@
 # Wellmanifest Scope Specification (`wellmanifest/scope`)
 
-Version: `0.4.0`  
+Version: `0.5.0`  
 Domain: `project-scope-addressing`  
 Status: Normative Specification
 
@@ -114,6 +114,24 @@ Authority at a scope MUST NOT silently widen or narrow when projected to another
 - A document declaring a scope at one tier MUST NOT claim resources of a sibling tier (for example, two users of the same workspace cannot share a user-tier service reference).
 - Credential entries MAY be shared at project tier, but any service exposed to a workspace or user MUST carry its own derived credential reference as required by `SCOPE-DERIVED-001`.
 
+### 3.6 Selection, Grants and Visibility (`SCOPE-GRANT-001`, `SCOPE-VISIBILITY-001`)
+An export of a record needs three separate inputs. None of them replaces another:
+
+| Input | Question | Source |
+| --- | --- | --- |
+| `scope://` URI | Which project, workspace or user? | Anyone may know it |
+| Grant | May this audience receive an export now? | The grant issuer, for example TellMesh |
+| Visibility profile | Which fields may this audience read? | The owner of the record |
+
+- A scope URI only selects. An exporter MUST refuse a request that has a URI and no grant.
+- The grant MUST name the same scope, the same audience, the operation `export` and a UTC expiry in the future. A grant for a parent or a child scope does not apply.
+- The exporter MUST verify with the issuer that the grant is genuine and not revoked. The reference implementation compares only the claims.
+- `wellmanifest.scope/visibility/v1` lists the audiences (`client`, `contractor`) of each field name. The name counts at every depth of the record. An empty list means that nobody receives the field. The profile covers its scope and the narrower ones.
+- A field without an entry in the profile MUST stop the export. The exporter MUST NOT guess that it is public.
+- `wellmanifest.scope/export/v1` holds only visible fields and the `grant_id`. It MUST NOT name the fields that were left out, and the profile MUST NOT be sent with a client export.
+
+`standard/conformance.py --file <export> --visibility <profile>` checks a finished export. It finds a field by its name, so it cannot detect a private value under a public name.
+
 ## 4. Diagnostic Codes
 
 | Code | Meaning |
@@ -127,9 +145,13 @@ Authority at a scope MUST NOT silently widen or narrow when projected to another
 | `SCOPE-BIND-001` | Cross-layer binding mixes scopes or `service_ref` belongs to another project |
 | `SCOPE-DEVICE-001` | Device in a binding belongs to another account |
 | `SCOPE-DERIVED-001` | Derived service reuses source credential entry instead of isolated derived entry |
+| `SCOPE-GRANT-001` | Export without a grant, or the grant names another scope, audience or operation, or has expired |
+| `SCOPE-VISIBILITY-001` | Field is not classified or not visible to the audience, or the visibility profile is invalid |
 | `SCOPE-SCHEMA-001` | Missing required schema identifier or malformed document structure |
 
 ## 5. Compatibility
+
+`0.5.0` adds the visibility and export documents. Every valid `0.4.0` document remains valid.
 
 `0.4.0` adds `availability` and `revision` to project nodes:
 - Every valid `0.3.0` document remains valid.
