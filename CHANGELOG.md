@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 (2026-12-24)
+- Separate scope selection, export grants and field visibility. An export needs a grant
+  for its exact scope and audience (`SCOPE-GRANT-001`); a scope URI gives no access.
+- Add `wellmanifest.scope/visibility/v1` and `wellmanifest.scope/export/v1`. A field that
+  the profile does not classify stops the export (`SCOPE-VISIBILITY-001`).
+- `standard/conformance.py --visibility` checks a finished export.
+- Backward compatible for documents.
+
 ## 0.4.0 (2026-12-23)
 - Project nodes accept `availability` (`available` or `reference`) and the `revision`
   that was read (`SCOPE-AVAIL-001`).

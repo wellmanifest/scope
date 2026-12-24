@@ -3,7 +3,7 @@
   "schema": "wellmanifest.dsl/manifest/v1",
   "id": "wellmanifest.scope",
   "name": "Wellmanifest Project Scope & Service Addressing Standard",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "status": "experimental",
   "purpose": "Normative standard for [domain]/[org]/[project](/[workspace](/[user])) hierarchy, scope:// authority URIs, service:// derived unit references, device:// computers of an account, secret-free catalogs, and cross-layer bindings",
   "domain": "project-scope-addressing",
@@ -63,6 +63,12 @@
       "path": "schemas/scope-binding.schema.json",
       "mediaType": "application/schema+json",
       "purpose": "JSON Schema for cross-layer PersonAuth/Lockerless/Twinerd/TellMesh/OQLLM bindings"
+    },
+    {
+      "id": "schema:scope-export",
+      "path": "schemas/scope-export.schema.json",
+      "mediaType": "application/schema+json",
+      "purpose": "JSON Schema for field visibility profiles and audience exports"
     },
     {
       "id": "doc:specification",

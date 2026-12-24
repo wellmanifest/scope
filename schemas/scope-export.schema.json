@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wellmanifest.dev/schemas/scope/export/v1",
+  "title": "Wellmanifest Scope Visibility Profile and Export v1",
+  "description": "The visibility profile is private to the owner. The export is the document that its audience receives; it never names a field that was left out.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Visibility"
+    },
+    {
+      "$ref": "#/$defs/Export"
+    }
+  ],
+  "$defs": {
+    "Audience": {
+      "enum": [
+        "client",
+        "contractor"
+      ]
+    },
+    "Visibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "scope",
+        "fields"
+      ],
+      "properties": {
+        "schema": {
+          "const": "wellmanifest.scope/visibility/v1"
+        },
+        "scope": {
+          "$ref": "scope-uri.schema.json#/$defs/ScopeUri"
+        },
+        "fields": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/Audience"
+            }
+          }
+        }
+      }
+    },
+    "Export": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "scope",
+        "audience",
+        "grant_id",
+        "data"
+      ],
+      "properties": {
+        "schema": {
+          "const": "wellmanifest.scope/export/v1"
+        },
+        "scope": {
+          "$ref": "scope-uri.schema.json#/$defs/ScopeUri"
+        },
+        "audience": {
+          "$ref": "#/$defs/Audience"
+        },
+        "grant_id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9._:-]{4,128}$"
+        },
+        "data": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "wellmanifest.scope/export/v1",
+  "scope": "scope://example.com/studio/offer",
+  "audience": "client",
+  "grant_id": "grant-0001",
+  "data": {
+    "title": "Kitchen",
+    "variants": [
+      {
+        "price": 9500
+      },
+      {
+        "price": 12000
+      }
+    ]
+  }
+}

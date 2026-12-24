@@ -1,4 +1,4 @@
-"""Dependency-free Python reference parser and validator for wellmanifest/scope v0.4.0.
+"""Dependency-free Python reference parser and validator for wellmanifest/scope v0.5.0.
 
 Addressing hierarchy:
 
@@ -24,6 +24,7 @@ A device belongs to one PersonAuth account. It is not a scope tier and grants no
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timezone
 import re
 from typing import Any, Mapping
 
@@ -51,6 +52,11 @@ __all__ = [
     "validate_project_tree",
     "validate_service_catalog",
     "validate_scope_binding",
+    "AUDIENCES",
+    "validate_visibility",
+    "validate_export",
+    "create_export",
+    "check_export",
 ]
 
 DOMAIN_PATTERN = r"[a-z0-9][a-z0-9.-]{0,62}"
@@ -118,6 +124,12 @@ SECRET_VALUE_PREFIXES = (
     "sk-ant-",
     "sk-",
 )
+
+
+# Readers of an export. A field that lists no audience is never exported.
+AUDIENCES = frozenset({"client", "contractor"})
+FIELD_RE = re.compile(r"[a-z][a-z0-9_]{0,63}")
+GRANT_ID_RE = re.compile(r"[a-zA-Z0-9._:-]{4,128}")
 
 
 class ScopeError(ValueError):
@@ -655,3 +667,135 @@ def validate_scope_binding(doc: Mapping[str, Any]) -> None:
                 "SCOPE-BIND-001",
                 f"consumer.scope ({c_scope}) differs from binding scope ({top_scope})",
             )
+
+
+def _exact_fields(doc: Any, schema: str, fields: set[str], code: str) -> None:
+    if not isinstance(doc, Mapping) or doc.get("schema") != schema:
+        raise ScopeError("SCOPE-SCHEMA-001", f"Expected schema {schema!r}")
+    if set(doc) != fields:
+        raise ScopeError(code, f"{schema} needs exactly the fields {sorted(fields)}")
+
+
+def _check_audience(audience: Any, code: str) -> None:
+    if not isinstance(audience, str) or audience not in AUDIENCES:
+        raise ScopeError(code, f"Unknown audience {audience!r}")
+
+
+def validate_visibility(doc: Mapping[str, Any]) -> None:
+    """The owner's private list of who may read each field of a record."""
+    code = "SCOPE-VISIBILITY-001"
+    _exact_fields(doc, "wellmanifest.scope/visibility/v1", {"schema", "scope", "fields"}, code)
+    parse_scope(doc["scope"])
+    fields = doc["fields"]
+    if not isinstance(fields, Mapping) or not fields:
+        raise ScopeError(code, "fields must be a non-empty object")
+    for name, audiences in fields.items():
+        if not isinstance(name, str) or FIELD_RE.fullmatch(name) is None:
+            raise ScopeError(code, f"Invalid field name {name!r}")
+        if not isinstance(audiences, list):
+            raise ScopeError(code, f"Audiences of {name!r} must be an array")
+        for audience in audiences:
+            _check_audience(audience, code)
+        if len(set(audiences)) != len(audiences):
+            raise ScopeError(code, f"Duplicate audience of {name!r}")
+
+
+def validate_export(doc: Mapping[str, Any]) -> None:
+    """Check the form of an export. Only `check_export` can find a private field."""
+    schema = "wellmanifest.scope/export/v1"
+    if isinstance(doc, Mapping) and doc.get("schema") == schema and "grant_id" not in doc:
+        raise ScopeError("SCOPE-GRANT-001", "An export names the grant that allowed it")
+    _exact_fields(doc, schema, {"schema", "scope", "audience", "grant_id", "data"}, "SCOPE-SCHEMA-001")
+    parse_scope(doc["scope"])
+    _check_audience(doc["audience"], "SCOPE-SCHEMA-001")
+    if not isinstance(doc["grant_id"], str) or GRANT_ID_RE.fullmatch(doc["grant_id"]) is None:
+        raise ScopeError("SCOPE-GRANT-001", "Invalid grant_id")
+    if not isinstance(doc["data"], Mapping):
+        raise ScopeError("SCOPE-SCHEMA-001", "data must be an object")
+    assert_secret_free(doc)
+
+
+def _visible(value: Any, fields: Mapping[str, Any], audience: str, path: str) -> Any:
+    """Copy a value without the fields that the audience may not read."""
+    if isinstance(value, Mapping):
+        result = {}
+        for name, item in value.items():
+            if name not in fields:
+                raise ScopeError("SCOPE-VISIBILITY-001", f"Unclassified field {name!r} at {path}")
+            if audience in fields[name]:
+                result[name] = _visible(item, fields, audience, f"{path}.{name}")
+        return result
+    if isinstance(value, (list, tuple)):
+        return [_visible(item, fields, audience, f"{path}[{i}]") for i, item in enumerate(value)]
+    return value
+
+
+def _visibility_fields(visibility: Mapping[str, Any], scope: Scope) -> Mapping[str, Any]:
+    validate_visibility(visibility)
+    if not parse_scope(visibility["scope"]).is_ancestor_of(scope):
+        raise ScopeError(
+            "SCOPE-VISIBILITY-001", f"Visibility of {visibility['scope']} does not cover {scope}"
+        )
+    return visibility["fields"]
+
+
+def _check_grant(grant: Any, scope: Scope, audience: str, now: datetime) -> str:
+    code = "SCOPE-GRANT-001"
+    if not isinstance(grant, Mapping):
+        raise ScopeError(code, "An export needs a grant; a scope URI is not one")
+    expected = {"scope": scope.uri, "audience": audience, "operation": "export"}
+    for claim, value in expected.items():
+        if grant.get(claim) != value:
+            raise ScopeError(code, f"Grant {claim} is {grant.get(claim)!r}, expected {value!r}")
+    grant_id = grant.get("grant_id")
+    if not isinstance(grant_id, str) or GRANT_ID_RE.fullmatch(grant_id) is None:
+        raise ScopeError(code, "Grant has no valid grant_id")
+    try:
+        expiry = datetime.strptime(grant.get("expires_at"), "%Y-%m-%dT%H:%M:%SZ")
+    except (TypeError, ValueError):
+        raise ScopeError(code, "Grant expires_at must be a UTC time such as 2026-12-24T10:00:00Z") from None
+    if expiry.replace(tzinfo=timezone.utc) <= now:
+        raise ScopeError(code, f"Grant {grant_id} has expired")
+    return grant_id
+
+
+def create_export(
+    record: Mapping[str, Any],
+    *,
+    scope: str,
+    audience: str,
+    visibility: Mapping[str, Any],
+    grant: Any,
+    now: datetime,
+) -> dict[str, Any]:
+    """Export the fields of a record that one audience may read.
+
+    `scope` selects, `grant` allows and `visibility` filters; none replaces another.
+    The caller verifies with the issuer that the grant is genuine and not revoked.
+    `now` is an aware datetime.
+    """
+    selected = parse_scope(scope)
+    _check_audience(audience, "SCOPE-GRANT-001")
+    grant_id = _check_grant(grant, selected, audience, now)
+    fields = _visibility_fields(visibility, selected)
+    if not isinstance(record, Mapping):
+        raise ScopeError("SCOPE-SCHEMA-001", "record must be an object")
+    document = {
+        "schema": "wellmanifest.scope/export/v1",
+        "scope": selected.uri,
+        "audience": audience,
+        "grant_id": grant_id,
+        "data": _visible(record, fields, audience, "$"),
+    }
+    validate_export(document)
+    return document
+
+
+def check_export(doc: Mapping[str, Any], visibility: Mapping[str, Any]) -> None:
+    """Prove that an export holds only fields that its audience may read."""
+    validate_export(doc)
+    fields = _visibility_fields(visibility, parse_scope(doc["scope"]))
+    if _visible(doc["data"], fields, doc["audience"], "$") != doc["data"]:
+        raise ScopeError(
+            "SCOPE-VISIBILITY-001", f"Export holds a field that is not visible to {doc['audience']}"
+        )

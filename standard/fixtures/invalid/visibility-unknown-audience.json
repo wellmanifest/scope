@@ -1,0 +1,9 @@
+{
+  "schema": "wellmanifest.scope/visibility/v1",
+  "scope": "scope://example.com/studio/offer",
+  "fields": {
+    "price": [
+      "public"
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "schema": "wellmanifest.scope/visibility/v1",
+  "scope": "scope://example.com/studio/offer",
+  "fields": {
+    "title": [
+      "client",
+      "contractor"
+    ],
+    "variants": [
+      "client",
+      "contractor"
+    ],
+    "price": [
+      "client",
+      "contractor"
+    ],
+    "internal_cost": [
+      "contractor"
+    ],
+    "margin": [
+      "contractor"
+    ]
+  }
+}
