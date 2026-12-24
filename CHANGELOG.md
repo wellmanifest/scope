@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 (2026-12-24)
+- Add shared vectors in `standard/fixtures/parity.json`. `standard/conformance.py --parity`
+  compares Python and ESM with the expected result of each case and fails without Node.js.
+- Add `validateProjectTree` to `standard/reference.mjs`.
+- Fix the ESM `parent` of a workspace scope that was reached from a user scope. It was `null`.
+- Python and ESM now ignore only ASCII whitespace around an address. Before, each runtime
+  accepted other characters, for example a byte order mark. The JSON Schemas never allowed them.
+- Python reports `SCOPE-SCHEMA-001` instead of an internal error for malformed `credential_refs`.
+
 ## 0.5.0 (2026-12-24)
 - Separate scope selection, export grants and field visibility. An export needs a grant
   for its exact scope and audience (`SCOPE-GRANT-001`); a scope URI gives no access.

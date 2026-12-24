@@ -4,7 +4,7 @@ Normative Wellmanifest domain pack for **`[domain]/[org]/[project]`** project st
 with **`[workspace]`** and **`[user]`** tiers, **`scope://`** authority scopes,
 **`service://`** derived service addressing, and cross-layer project custody/identity/delivery bindings.
 
-Status: `0.5.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & ESM reference parsers, and conformance test suite.
+Status: `0.6.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & ESM reference parsers, and conformance test suite.
 
 ## HOME vs ADOPT (boundary matrix)
 
@@ -76,7 +76,7 @@ Status: `0.5.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & E
   - [`schemas/scope-binding.schema.json`](schemas/scope-binding.schema.json)
   - [`schemas/scope-export.schema.json`](schemas/scope-export.schema.json)
 - **Reference Parsers**: [`standard/reference.py`](standard/reference.py), [`standard/reference.mjs`](standard/reference.mjs)
-- **Conformance Suite**: [`standard/conformance.py`](standard/conformance.py)
+- **Conformance Suite**: [`standard/conformance.py`](standard/conformance.py), shared Python and ESM vectors in [`standard/fixtures/parity.json`](standard/fixtures/parity.json)
 
 ---
 
@@ -85,6 +85,8 @@ Status: `0.5.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & E
 ```bash
 python3 standard/conformance.py --all
 python3 -m unittest discover -s tests -v
+# Python and ESM give the same result for the shared vectors (needs Node.js)
+python3 standard/conformance.py --parity
 # A package: its tree and its directories map one to one
 python3 standard/conformance.py --file PACKAGE/project-tree.json --root PACKAGE
 # An export holds only the fields that its audience may read

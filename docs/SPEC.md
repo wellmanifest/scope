@@ -1,6 +1,6 @@
 # Wellmanifest Scope Specification (`wellmanifest/scope`)
 
-Version: `0.5.0`  
+Version: `0.6.0`  
 Domain: `project-scope-addressing`  
 Status: Normative Specification
 
@@ -132,6 +132,13 @@ An export of a record needs three separate inputs. None of them replaces another
 
 `standard/conformance.py --file <export> --visibility <profile>` checks a finished export. It finds a field by its name, so it cannot detect a private value under a public name.
 
+### 3.7 Runtime Parity
+`standard/fixtures/parity.json` holds one expected result for each case: the parsed address with its tier and parents, or a diagnostic code. The Python and ESM references MUST both return it.
+
+- The vectors cover `scope://`, `service://`, `device://`, project paths, ancestor checks and project trees. Bindings, catalogs, visibility profiles, exports and the directories of a package are checked only by the authoritative Python validator.
+- A parser MAY ignore ASCII whitespace around an address. It MUST reject any other surrounding character.
+- A runtime that did not run is reported as `NOT_RUN`, never as a pass.
+
 ## 4. Diagnostic Codes
 
 | Code | Meaning |
@@ -150,6 +157,8 @@ An export of a record needs three separate inputs. None of them replaces another
 | `SCOPE-SCHEMA-001` | Missing required schema identifier or malformed document structure |
 
 ## 5. Compatibility
+
+`0.6.0` keeps every document that is valid under the JSON Schemas valid. Parsers no longer accept non-ASCII whitespace or control characters around an address.
 
 `0.5.0` adds the visibility and export documents. Every valid `0.4.0` document remains valid.
 

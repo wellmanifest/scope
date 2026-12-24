@@ -1,0 +1,136 @@
+{
+  "schema": "wellmanifest.scope/parity-vectors/v1",
+  "tree": {
+    "schema": "wellmanifest.scope/project-tree/v1",
+    "domains": [
+      {
+        "domain": "example.com",
+        "orgs": [
+          {
+            "org": "studio",
+            "projects": [
+              {
+                "domain": "example.com",
+                "org": "studio",
+                "project": "offer",
+                "path": "example.com/studio/offer",
+                "scope": "scope://example.com/studio/offer",
+                "credential_refs": [
+                  {
+                    "entry": "llm",
+                    "field": "api_key",
+                    "origin": "https://llm.example.com"
+                  }
+                ],
+                "services": [
+                  {
+                    "reference": "service://example.com/studio/offer/web"
+                  }
+                ],
+                "workspaces": [
+                  {
+                    "workspace": "team",
+                    "path": "example.com/studio/offer/team",
+                    "scope": "scope://example.com/studio/offer/team",
+                    "services": [
+                      {
+                        "reference": "service://example.com/studio/offer/team/web"
+                      }
+                    ],
+                    "users": [
+                      {
+                        "user": "anna",
+                        "path": "example.com/studio/offer/team/anna",
+                        "scope": "scope://example.com/studio/offer/team/anna",
+                        "services": [
+                          {
+                            "reference": "service://example.com/studio/offer/team/anna/web"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "cases": [
+    {"id": "scope-project", "check": "scope", "input": "scope://example.com/studio/offer", "expect": {"uri": "scope://example.com/studio/offer", "tier": "project", "parents": []}},
+    {"id": "path-project", "check": "path", "input": "example.com/studio/offer", "expect": {"uri": "scope://example.com/studio/offer", "tier": "project", "parents": []}},
+    {"id": "service-project", "check": "service", "input": "service://example.com/studio/offer/web", "expect": {"uri": "service://example.com/studio/offer/web", "scope": {"uri": "scope://example.com/studio/offer", "tier": "project", "parents": []}}},
+    {"id": "scope-workspace", "check": "scope", "input": "scope://example.com/studio/offer/team", "expect": {"uri": "scope://example.com/studio/offer/team", "tier": "workspace", "parents": ["scope://example.com/studio/offer"]}},
+    {"id": "path-workspace", "check": "path", "input": "example.com/studio/offer/team", "expect": {"uri": "scope://example.com/studio/offer/team", "tier": "workspace", "parents": ["scope://example.com/studio/offer"]}},
+    {"id": "service-workspace", "check": "service", "input": "service://example.com/studio/offer/team/web", "expect": {"uri": "service://example.com/studio/offer/team/web", "scope": {"uri": "scope://example.com/studio/offer/team", "tier": "workspace", "parents": ["scope://example.com/studio/offer"]}}},
+    {"id": "scope-user", "check": "scope", "input": "scope://example.com/studio/offer/team/anna", "expect": {"uri": "scope://example.com/studio/offer/team/anna", "tier": "user", "parents": ["scope://example.com/studio/offer/team", "scope://example.com/studio/offer"]}},
+    {"id": "path-user", "check": "path", "input": "example.com/studio/offer/team/anna", "expect": {"uri": "scope://example.com/studio/offer/team/anna", "tier": "user", "parents": ["scope://example.com/studio/offer/team", "scope://example.com/studio/offer"]}},
+    {"id": "service-user", "check": "service", "input": "service://example.com/studio/offer/team/anna/web", "expect": {"uri": "service://example.com/studio/offer/team/anna/web", "scope": {"uri": "scope://example.com/studio/offer/team/anna", "tier": "user", "parents": ["scope://example.com/studio/offer/team", "scope://example.com/studio/offer"]}}},
+    {"id": "scope-spaces-around", "check": "scope", "input": " \tscope://example.com/studio/offer\r\n", "expect": {"uri": "scope://example.com/studio/offer", "tier": "project", "parents": []}},
+    {"id": "scope-two-segments", "check": "scope", "input": "scope://example.com/studio", "expect": {"code": "SCOPE-URI-001"}},
+    {"id": "scope-six-segments", "check": "scope", "input": "scope://example.com/studio/offer/team/anna/x", "expect": {"code": "SCOPE-URI-001"}},
+    {"id": "scope-empty-workspace", "check": "scope", "input": "scope://example.com/studio/offer//anna", "expect": {"code": "SCOPE-URI-001"}},
+    {"id": "scope-trailing-slash", "check": "scope", "input": "scope://example.com/studio/offer/", "expect": {"code": "SCOPE-URI-001"}},
+    {"id": "scope-uppercase", "check": "scope", "input": "scope://example.com/Studio/offer", "expect": {"code": "SCOPE-URI-001"}},
+    {"id": "scope-trailing-hyphen", "check": "scope", "input": "scope://example.com/studio/offer/team-", "expect": {"code": "SCOPE-URI-001"}},
+    {"id": "scope-domain-dots", "check": "scope", "input": "scope://example..com/studio/offer", "expect": {"code": "SCOPE-URI-001"}},
+    {"id": "scope-other-scheme", "check": "scope", "input": "service://example.com/studio/offer", "expect": {"code": "SCOPE-URI-001"}},
+    {"id": "scope-byte-order-mark", "check": "scope", "input": "\ufeffscope://example.com/studio/offer", "expect": {"code": "SCOPE-URI-001"}},
+    {"id": "scope-control-character", "check": "scope", "input": "\u001cscope://example.com/studio/offer", "expect": {"code": "SCOPE-URI-001"}},
+    {"id": "scope-no-break-space", "check": "scope", "input": "\u00a0scope://example.com/studio/offer", "expect": {"code": "SCOPE-URI-001"}},
+    {"id": "scope-not-text", "check": "scope", "input": 7, "expect": {"code": "SCOPE-URI-001"}},
+    {"id": "scope-null", "check": "scope", "input": null, "expect": {"code": "SCOPE-URI-001"}},
+    {"id": "scope-label-63", "check": "scope", "input": "scope://example.com/studio/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "expect": {"uri": "scope://example.com/studio/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "tier": "project", "parents": []}},
+    {"id": "scope-label-64", "check": "scope", "input": "scope://example.com/studio/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "expect": {"code": "SCOPE-URI-001"}},
+    {"id": "service-no-service", "check": "service", "input": "service://example.com/studio/offer", "expect": {"code": "SCOPE-URI-002"}},
+    {"id": "service-seven-segments", "check": "service", "input": "service://example.com/studio/offer/team/anna/web/x", "expect": {"code": "SCOPE-URI-002"}},
+    {"id": "service-trailing-hyphen", "check": "service", "input": "service://example.com/studio/offer/web-", "expect": {"code": "SCOPE-URI-002"}},
+    {"id": "service-null", "check": "service", "input": null, "expect": {"code": "SCOPE-URI-002"}},
+    {"id": "path-traversal", "check": "path", "input": "example.com/../offer", "expect": {"code": "SCOPE-PATH-001"}},
+    {"id": "path-leading-slash", "check": "path", "input": "/example.com/studio/offer", "expect": {"code": "SCOPE-PATH-001"}},
+    {"id": "path-uri", "check": "path", "input": "scope://example.com/studio/offer", "expect": {"code": "SCOPE-PATH-001"}},
+    {"id": "path-two-segments", "check": "path", "input": "example.com/studio", "expect": {"code": "SCOPE-PATH-001"}},
+    {"id": "path-null", "check": "path", "input": null, "expect": {"code": "SCOPE-PATH-001"}},
+    {"id": "device-valid", "check": "device", "input": "device://pa_0123456789abcdef01234567/laptop", "expect": {"uri": "device://pa_0123456789abcdef01234567/laptop"}},
+    {"id": "device-name-as-account", "check": "device", "input": "device://anna/laptop", "expect": {"code": "SCOPE-URI-003"}},
+    {"id": "device-extra-segment", "check": "device", "input": "device://pa_0123456789abcdef01234567/laptop/x", "expect": {"code": "SCOPE-URI-003"}},
+    {"id": "ancestor-project-of-user", "check": "ancestor", "input": ["scope://example.com/studio/offer", "scope://example.com/studio/offer/team/anna"], "expect": {"ancestor": true}},
+    {"id": "ancestor-workspace-of-user", "check": "ancestor", "input": ["scope://example.com/studio/offer/team", "scope://example.com/studio/offer/team/anna"], "expect": {"ancestor": true}},
+    {"id": "ancestor-same", "check": "ancestor", "input": ["scope://example.com/studio/offer/team", "scope://example.com/studio/offer/team"], "expect": {"ancestor": true}},
+    {"id": "ancestor-user-of-workspace", "check": "ancestor", "input": ["scope://example.com/studio/offer/team/anna", "scope://example.com/studio/offer/team"], "expect": {"ancestor": false}},
+    {"id": "ancestor-name-prefix", "check": "ancestor", "input": ["scope://example.com/studio/offer", "scope://example.com/studio/offers"], "expect": {"ancestor": false}},
+    {"id": "ancestor-other-workspace", "check": "ancestor", "input": ["scope://example.com/studio/offer/other", "scope://example.com/studio/offer/team/anna"], "expect": {"ancestor": false}},
+    {"id": "tree-all-tiers", "check": "tree", "set": [], "expect": {"valid": true}},
+    {"id": "tree-no-workspaces", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces"], null]], "expect": {"valid": true}},
+    {"id": "tree-project-available", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "availability"], "available"], [["domains", 0, "orgs", 0, "projects", 0, "revision"], "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]], "expect": {"valid": true}},
+    {"id": "tree-workspace-of-another-project", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "path"], "example.com/studio/other/team"], [["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "scope"], "scope://example.com/studio/other/team"]], "expect": {"code": "SCOPE-PATH-001"}},
+    {"id": "tree-workspace-of-another-org", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "path"], "example.com/other/offer/team"], [["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "scope"], "scope://example.com/other/offer/team"]], "expect": {"code": "SCOPE-PATH-001"}},
+    {"id": "tree-workspace-name-differs", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "workspace"], "other"]], "expect": {"code": "SCOPE-PATH-001"}},
+    {"id": "tree-workspace-with-project-scope", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "path"], "example.com/studio/offer"], [["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "scope"], "scope://example.com/studio/offer"]], "expect": {"code": "SCOPE-PATH-001"}},
+    {"id": "tree-workspace-with-user-scope", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "path"], "example.com/studio/offer/team/anna"], [["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "scope"], "scope://example.com/studio/offer/team/anna"]], "expect": {"code": "SCOPE-PATH-001"}},
+    {"id": "tree-workspace-path-differs", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "path"], "example.com/studio/offer/other"]], "expect": {"code": "SCOPE-PATH-001"}},
+    {"id": "tree-user-of-another-workspace", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "users", 0, "path"], "example.com/studio/offer/other/anna"], [["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "users", 0, "scope"], "scope://example.com/studio/offer/other/anna"]], "expect": {"code": "SCOPE-PATH-001"}},
+    {"id": "tree-user-skips-workspace", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "users", 0, "path"], "example.com/studio/offer/anna"], [["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "users", 0, "scope"], "scope://example.com/studio/offer/anna"]], "expect": {"code": "SCOPE-PATH-001"}},
+    {"id": "tree-user-name-differs", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "users", 0, "user"], "ola"]], "expect": {"code": "SCOPE-PATH-001"}},
+    {"id": "tree-project-with-workspace-scope", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "path"], "example.com/studio/offer/team"], [["domains", 0, "orgs", 0, "projects", 0, "scope"], "scope://example.com/studio/offer/team"]], "expect": {"code": "SCOPE-PATH-001"}},
+    {"id": "tree-project-under-another-org", "check": "tree", "set": [[["domains", 0, "orgs", 0, "org"], "other"]], "expect": {"code": "SCOPE-PATH-001"}},
+    {"id": "tree-project-under-another-domain", "check": "tree", "set": [[["domains", 0, "domain"], "example.org"]], "expect": {"code": "SCOPE-PATH-001"}},
+    {"id": "tree-workspace-service-of-project", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "services"], [{"reference": "service://example.com/studio/offer/web"}]]], "expect": {"code": "SCOPE-BIND-001"}},
+    {"id": "tree-user-service-of-workspace", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "users", 0, "services"], [{"reference": "service://example.com/studio/offer/team/web"}]]], "expect": {"code": "SCOPE-BIND-001"}},
+    {"id": "tree-workspaces-not-a-list", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces"], {}]], "expect": {"code": "SCOPE-SCHEMA-001"}},
+    {"id": "tree-users-not-a-list", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "users"], "anna"]], "expect": {"code": "SCOPE-SCHEMA-001"}},
+    {"id": "tree-workspace-not-an-object", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0], null]], "expect": {"code": "SCOPE-SCHEMA-001"}},
+    {"id": "tree-user-name-missing", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "users", 0, "user"], null]], "expect": {"code": "SCOPE-SCHEMA-001"}},
+    {"id": "tree-workspace-scope-missing", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "scope"], null]], "expect": {"code": "SCOPE-URI-001"}},
+    {"id": "tree-credential-refs-null", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "credential_refs"], null]], "expect": {"code": "SCOPE-SCHEMA-001"}},
+    {"id": "tree-credential-field-not-text", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "credential_refs", 0, "field"], []]], "expect": {"code": "SCOPE-SCHEMA-001"}},
+    {"id": "tree-user-service-reuses-credential", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "users", 0, "services", 0, "derived_from_credential_ref"], {"entry": "llm", "field": "api_key", "origin": "https://llm.example.com"}], [["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "users", 0, "services", 0, "derived_credential_ref"], {"entry": "llm", "field": "api_key", "origin": "https://llm.example.com"}]], "expect": {"code": "SCOPE-DERIVED-001"}},
+    {"id": "tree-secret-key", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "users", 0, "api_token"], "x"]], "expect": {"code": "SCOPE-SECRET-001"}},
+    {"id": "tree-secret-after-byte-order-mark", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "workspaces", 0, "users", 0, "title"], "\ufeffsk-ant-x"]], "expect": {"code": "SCOPE-SECRET-001"}},
+    {"id": "tree-available-without-revision", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "availability"], "available"]], "expect": {"code": "SCOPE-AVAIL-001"}},
+    {"id": "tree-availability-null", "check": "tree", "set": [[["domains", 0, "orgs", 0, "projects", 0, "availability"], null]], "expect": {"code": "SCOPE-AVAIL-001"}},
+    {"id": "tree-wrong-schema", "check": "tree", "set": [[["schema"], "wellmanifest.scope/project-tree/v2"]], "expect": {"code": "SCOPE-SCHEMA-001"}}
+  ]
+}
