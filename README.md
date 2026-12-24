@@ -4,7 +4,7 @@ Normative Wellmanifest domain pack for **`[domain]/[org]/[project]`** project st
 with **`[workspace]`** and **`[user]`** tiers, **`scope://`** authority scopes,
 **`service://`** derived service addressing, and cross-layer project custody/identity/delivery bindings.
 
-Status: `0.3.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & ESM reference parsers, and conformance test suite.
+Status: `0.4.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & ESM reference parsers, and conformance test suite.
 
 ## HOME vs ADOPT (boundary matrix)
 
@@ -43,6 +43,7 @@ Status: `0.3.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & E
    - `device://<PersonAuth sub>/<device>` names a person's computer (`SCOPE-URI-003`). It is a separate axis, not a sixth scope tier.
 2. **Path Bijection (`SCOPE-PATH-001`)**:
    - `[domain]/[org]/[project]` maps 1:1 with `scope://<domain>/<org>/<project>`.
+   - A package that ships a project tree has one directory with a matching `scope.json` per entry, and no other project directory.
    - Each workspace narrows exactly one project; each user narrows exactly one workspace. Segments are never skipped.
 3. **Zero Secrets in Scope & Service Documents (`SCOPE-SECRET-001`)**:
    - Project trees, catalogs, and bindings carry opaque `credential_ref` pointers (`{entry, field, origin}`), never secret keys or bearer tokens.
@@ -54,6 +55,9 @@ Status: `0.3.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & E
 6. **Device Axis (`SCOPE-DEVICE-001`)**:
    - `scope://` says where authority applies and `device://` says on which computer work runs. One computer can serve many projects without a second address.
    - A device reference grants nothing. An action on a computer needs a separate grant that names the device, the scope, the operation and the expiry.
+
+7. **Explicit Availability (`SCOPE-AVAIL-001`)**:
+   - A project entry is `available` at one exact commit, or it is only a `reference`. A valid address never proves that the repository exists or that you may read it.
 
 ---
 
@@ -77,6 +81,8 @@ Status: `0.3.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & E
 ```bash
 python3 standard/conformance.py --all
 python3 -m unittest discover -s tests -v
+# A package: its tree and its directories map one to one
+python3 standard/conformance.py --file PACKAGE/project-tree.json --root PACKAGE
 ```
 
 Licensed under Apache-2.0.

@@ -1,0 +1,33 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-004",
+  "summary": "Verify project tree paths against scopes and declare availability (SC-01)",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-004/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "VERSION",
+    "docs/**",
+    "CHANGELOG.md",
+    "README.md",
+    "dsl-manifest.json",
+    "schemas/project-tree.schema.json",
+    "standard/**",
+    "tests/**"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [
+    "ticket-003"
+  ],
+  "conflictsWith": [],
+  "integrationTicket": null
+}

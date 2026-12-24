@@ -29,8 +29,8 @@ class ScopeStandardTests(unittest.TestCase):
     def test_conformance_suite_passes(self) -> None:
         report = run_all()
         self.assertTrue(report["ok"])
-        self.assertEqual(len(report["valid_fixtures"]), 8)
-        self.assertEqual(len(report["invalid_fixtures_rejected"]), 13)
+        self.assertEqual(len(report["valid_fixtures"]), 9)
+        self.assertEqual(len(report["invalid_fixtures_rejected"]), 15)
 
     def test_project_path_and_scope_bijection(self) -> None:
         scope = parse_scope("scope://twinerd.com/heyasa/llm-pool")

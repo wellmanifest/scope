@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 (2026-12-23)
+- Project nodes accept `availability` (`available` or `reference`) and the `revision`
+  that was read (`SCOPE-AVAIL-001`).
+- `standard/conformance.py --root` checks that a project tree and the directories of its
+  package map one to one.
+- Backward compatible for documents. Update a `0.3.0` schema validator before you emit the new fields.
+
 ## 0.3.0 (2026-12-22)
 - Add `device://<PersonAuth sub>/<device>` for a person's computer. It is an axis
   beside the scope hierarchy, not a sixth tier.

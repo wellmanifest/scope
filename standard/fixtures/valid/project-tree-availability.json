@@ -1,0 +1,37 @@
+{
+  "schema": "wellmanifest.scope/project-tree/v1",
+  "domains": [
+    {
+      "domain": "github.com",
+      "orgs": [
+        {
+          "org": "wellmanifest",
+          "projects": [
+            {
+              "scope": "scope://github.com/wellmanifest/scope",
+              "path": "github.com/wellmanifest/scope",
+              "domain": "github.com",
+              "org": "wellmanifest",
+              "project": "scope",
+              "availability": "available",
+              "revision": "0063e7777b034c26b36a26196f4d68d2739e3756"
+            }
+          ]
+        },
+        {
+          "org": "example-org",
+          "projects": [
+            {
+              "scope": "scope://github.com/example-org/unconfirmed",
+              "path": "github.com/example-org/unconfirmed",
+              "domain": "github.com",
+              "org": "example-org",
+              "project": "unconfirmed",
+              "availability": "reference"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
