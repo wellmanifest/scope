@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0 (2026-12-24)
+- `standard/conformance.py --documents` checks that each project of a package has its eight
+  required documents and that relative links and anchors work (`SCOPE-DOC-001`).
+- `--exclude` skips unchanged historical files and reports their number.
+- No document format changed.
+
 ## 0.6.0 (2026-12-24)
 - Add shared vectors in `standard/fixtures/parity.json`. `standard/conformance.py --parity`
   compares Python and ESM with the expected result of each case and fails without Node.js.

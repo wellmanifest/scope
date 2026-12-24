@@ -4,7 +4,7 @@ Normative Wellmanifest domain pack for **`[domain]/[org]/[project]`** project st
 with **`[workspace]`** and **`[user]`** tiers, **`scope://`** authority scopes,
 **`service://`** derived service addressing, and cross-layer project custody/identity/delivery bindings.
 
-Status: `0.6.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & ESM reference parsers, and conformance test suite.
+Status: `0.7.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & ESM reference parsers, and conformance test suite.
 
 ## HOME vs ADOPT (boundary matrix)
 
@@ -89,6 +89,8 @@ python3 -m unittest discover -s tests -v
 python3 standard/conformance.py --parity
 # A package: its tree and its directories map one to one
 python3 standard/conformance.py --file PACKAGE/project-tree.json --root PACKAGE
+# Required documents exist and relative links work
+python3 standard/conformance.py --file PACKAGE/project-tree.json --documents PACKAGE
 # An export holds only the fields that its audience may read
 python3 standard/conformance.py --file EXPORT.json --visibility VISIBILITY.json
 ```
