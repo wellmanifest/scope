@@ -3,7 +3,7 @@
   "schema": "wellmanifest.dsl/manifest/v1",
   "id": "wellmanifest.scope",
   "name": "Wellmanifest Project Scope & Service Addressing Standard",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "status": "experimental",
   "purpose": "Normative standard for [domain]/[org]/[project](/[workspace](/[user])) hierarchy, scope:// authority URIs, service:// derived unit references, device:// computers of an account, secret-free catalogs, and cross-layer bindings",
   "domain": "project-scope-addressing",
@@ -105,6 +105,12 @@
       "path": "standard/parity.mjs",
       "mediaType": "application/javascript",
       "purpose": "Runs the shared vectors with the ESM reference"
+    },
+    {
+      "id": "tool:package-documents",
+      "path": "standard/package_documents.py",
+      "mediaType": "text/x-python",
+      "purpose": "Checks required documents and relative links of a project package"
     },
     {
       "id": "tool:conformance",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dependency-free conformance checker for wellmanifest/scope v0.6.0."""
+"""Dependency-free conformance checker for wellmanifest/scope v0.7.0."""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ PACK = ROOT.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from package_documents import check_package_documents
 from reference import (
     Scope,
     ScopeError,
@@ -51,6 +52,7 @@ REQUIRED_FILES = (
     ROOT / "reference.py",
     ROOT / "reference.mjs",
     ROOT / "parity.mjs",
+    ROOT / "package_documents.py",
     ROOT / "fixtures/parity.json",
 )
 
@@ -305,12 +307,29 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         help="With --file: check an export against the visibility profile of its owner",
     )
+    parser.add_argument(
+        "--documents",
+        type=Path,
+        metavar="ROOT",
+        help="With --file: check the required documents and relative links of a package",
+    )
+    parser.add_argument(
+        "--exclude",
+        action="append",
+        default=[],
+        metavar="PATTERN",
+        help="With --documents: skip source files such as '*/research/imported/*'; repeatable",
+    )
     parser.add_argument("--json", action="store_true", help="Emit JSON result")
     args = parser.parse_args(argv)
     if args.root and not args.file:
         parser.error("--root requires --file")
     if args.visibility and not args.file:
         parser.error("--visibility requires --file")
+    if args.documents and not args.file:
+        parser.error("--documents requires --file")
+    if args.exclude and not args.documents:
+        parser.error("--exclude requires --documents")
 
     if args.parity and args.file:
         parser.error("--parity does not take --file")
@@ -327,12 +346,31 @@ def main(argv: list[str] | None = None) -> int:
                 report["package"] = check_tree_package(document, args.root)
             if args.visibility:
                 check_export(document, load_json(args.visibility))
+            if args.documents:
+                report["documents"] = check_package_documents(
+                    document, args.documents, args.exclude
+                )
+                report["ok"] = report["documents"]["ok"]
         else:
             report = run_all()
         if args.json:
             print(json.dumps(report, indent=2))
         elif args.parity:
             print(f"{'OK' if report['ok'] else 'FAIL'}: {report['parity']}")
+        elif args.documents:
+            result = report["documents"]
+            missing, broken = result["missing_documents"], result["broken_links"]
+            for name in missing:
+                print(f"SCOPE-DOC-001: {name}: missing document")
+            for link in broken:
+                print(f"SCOPE-DOC-001: {link['file']}: {link['target']}: {link['problem']}")
+            print(
+                f"{'OK' if report['ok'] else 'FAIL'}: {result['projects']} projects, "
+                f"{result['files']} files, {result['excluded_files']} excluded, "
+                f"{len(missing)} missing documents, {len(broken)} of "
+                f"{result['relative_links']} relative links broken, "
+                f"{result['external_links_not_checked']} external links not checked"
+            )
         else:
             print(
                 f"OK: {len(report.get('valid_fixtures', []))} valid fixtures, "

@@ -1,6 +1,6 @@
 # Wellmanifest Scope Specification (`wellmanifest/scope`)
 
-Version: `0.6.0`  
+Version: `0.7.0`  
 Domain: `project-scope-addressing`  
 Status: Normative Specification
 
@@ -139,6 +139,14 @@ An export of a record needs three separate inputs. None of them replaces another
 - A parser MAY ignore ASCII whitespace around an address. It MUST reject any other surrounding character.
 - A runtime that did not run is reported as `NOT_RUN`, never as a pass.
 
+### 3.8 Documents of a Package (`SCOPE-DOC-001`)
+Each project directory of a package MUST hold `README.md`, `todo.md`, `research.md`, `oss.md`, `dependencies.md`, `examples.md`, `bench.md` and `evidence.md`.
+
+- Each relative link MUST lead to an existing file inside the package, and its anchor MUST exist in the Markdown target.
+- A package MAY exclude unchanged historical files from the link check. The report MUST state how many files were excluded.
+- External URLs are counted and not opened.
+- This check does not prove that a statement is true. The policies in the documents are checked with `wellmanifest/policy-dsl` (`validate-markdown`).
+
 ## 4. Diagnostic Codes
 
 | Code | Meaning |
@@ -154,9 +162,12 @@ An export of a record needs three separate inputs. None of them replaces another
 | `SCOPE-DERIVED-001` | Derived service reuses source credential entry instead of isolated derived entry |
 | `SCOPE-GRANT-001` | Export without a grant, or the grant names another scope, audience or operation, or has expired |
 | `SCOPE-VISIBILITY-001` | Field is not classified or not visible to the audience, or the visibility profile is invalid |
+| `SCOPE-DOC-001` | Package lacks a required document, or a relative link is broken |
 | `SCOPE-SCHEMA-001` | Missing required schema identifier or malformed document structure |
 
 ## 5. Compatibility
+
+`0.7.0` changes no document format. The document check is a separate option.
 
 `0.6.0` keeps every document that is valid under the JSON Schemas valid. Parsers no longer accept non-ASCII whitespace or control characters around an address.
 
