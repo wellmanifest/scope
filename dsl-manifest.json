@@ -3,7 +3,7 @@
   "schema": "wellmanifest.dsl/manifest/v1",
   "id": "wellmanifest.scope",
   "name": "Wellmanifest Project Scope & Service Addressing Standard",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "status": "experimental",
   "purpose": "Normative standard for [domain]/[org]/[project](/[workspace](/[user])) hierarchy, scope:// authority URIs, service:// derived unit references, device:// computers of an account, secret-free catalogs, and cross-layer bindings",
   "domain": "project-scope-addressing",
@@ -99,6 +99,12 @@
       "path": "standard/reference.mjs",
       "mediaType": "application/javascript",
       "purpose": "Dependency-free Node.js ESM reference parser and validator"
+    },
+    {
+      "id": "tool:parity-esm",
+      "path": "standard/parity.mjs",
+      "mediaType": "application/javascript",
+      "purpose": "Runs the shared vectors with the ESM reference"
     },
     {
       "id": "tool:conformance",

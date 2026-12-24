@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Dependency-free conformance checker for wellmanifest/scope v0.5.0."""
+"""Dependency-free conformance checker for wellmanifest/scope v0.6.0."""
 
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent
@@ -15,8 +18,13 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from reference import (
+    Scope,
     ScopeError,
     check_export,
+    parse_device_ref,
+    parse_project_path,
+    parse_scope,
+    parse_service_ref,
     validate_export,
     validate_project_tree,
     validate_scope_binding,
@@ -42,6 +50,8 @@ REQUIRED_FILES = (
     PACK / "schemas/scope-export.schema.json",
     ROOT / "reference.py",
     ROOT / "reference.mjs",
+    ROOT / "parity.mjs",
+    ROOT / "fixtures/parity.json",
 )
 
 VALID_FIXTURES = (
@@ -77,6 +87,9 @@ INVALID_FIXTURES = {
     ROOT / "fixtures/invalid/export-without-grant.json": "SCOPE-GRANT-001",
     ROOT / "fixtures/invalid/visibility-unknown-audience.json": "SCOPE-VISIBILITY-001",
 }
+
+
+PARITY_VECTORS = ROOT / "fixtures/parity.json"
 
 
 def load_json(path: Path) -> dict:
@@ -167,6 +180,74 @@ def check_tree_package(doc: dict, root: Path) -> dict:
     return counts
 
 
+def _describe(scope: Scope) -> dict:
+    parents = []
+    parent = scope.parent
+    while parent is not None:
+        parents.append(parent.uri)
+        parent = parent.parent
+    return {"uri": scope.uri, "tier": scope.tier, "parents": parents}
+
+
+def _python_result(vectors: dict, case: dict) -> dict:
+    check, value = case["check"], case.get("input")
+    try:
+        if check == "scope":
+            return _describe(parse_scope(value))
+        if check == "path":
+            return _describe(parse_project_path(value))
+        if check == "service":
+            ref = parse_service_ref(value)
+            return {"uri": str(ref), "scope": _describe(ref.scope)}
+        if check == "device":
+            return {"uri": parse_device_ref(value).uri}
+        if check == "ancestor":
+            return {"ancestor": parse_scope(value[0]).is_ancestor_of(parse_scope(value[1]))}
+        if check == "tree":
+            tree = copy.deepcopy(vectors["tree"])
+            for path, replacement in case["set"]:
+                target = tree
+                for key in path[:-1]:
+                    target = target[key]
+                target[path[-1]] = replacement
+            validate_project_tree(tree)
+            return {"valid": True}
+    except ScopeError as error:
+        return {"code": error.code}
+    raise ScopeError("SCOPE-SCHEMA-001", f"Unknown check {check!r} in case {case['id']}")
+
+
+def run_parity(vectors_path: Path = PARITY_VECTORS) -> dict:
+    """Compare Python and ESM with the expected result of every shared vector."""
+    vectors = load_json(vectors_path)
+    cases = vectors["cases"]
+    expected = {case["id"]: case["expect"] for case in cases}
+    if len(expected) != len(cases):
+        raise ScopeError("SCOPE-SCHEMA-001", "Duplicate case id in the shared vectors")
+    results = {"python": {case["id"]: _python_result(vectors, case) for case in cases}}
+    node = shutil.which("node")
+    if node is not None:
+        process = subprocess.run(
+            [node, str(ROOT / "parity.mjs"), str(vectors_path)],
+            capture_output=True, text=True, timeout=30, check=False,
+        )
+        if process.returncode != 0:
+            raise ScopeError("SCOPE-SCHEMA-001", f"ESM runner failed: {process.stderr.strip()}")
+        results["esm"] = json.loads(process.stdout)
+    for runtime, actual in results.items():
+        wrong = [key for key in expected if actual.get(key) != expected[key]]
+        if wrong or len(actual) != len(expected):
+            detail = "; ".join(
+                f"{key}: got {actual.get(key)}, expected {expected[key]}" for key in wrong
+            )
+            raise ScopeError("SCOPE-SCHEMA-001", f"{runtime} differs from the vectors: {detail}")
+    return {
+        "cases": len(cases),
+        "python": "PASS",
+        "esm": "PASS" if "esm" in results else "NOT_RUN: node is not installed",
+    }
+
+
 def run_all() -> dict:
     missing = [str(path.relative_to(PACK)) for path in REQUIRED_FILES if not path.is_file()]
     if missing:
@@ -201,12 +282,18 @@ def run_all() -> dict:
         "required_files": len(REQUIRED_FILES),
         "valid_fixtures": validated,
         "invalid_fixtures_rejected": rejected,
+        "parity": run_parity(),
     }
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="wellmanifest/scope conformance validator")
     parser.add_argument("--all", action="store_true", help="Verify docs, schemas, and all fixtures")
+    parser.add_argument(
+        "--parity",
+        action="store_true",
+        help="Compare Python and ESM on the shared vectors; fails when ESM cannot run",
+    )
     parser.add_argument("--file", type=Path, help="Validate a single JSON document")
     parser.add_argument(
         "--root",
@@ -225,8 +312,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.visibility and not args.file:
         parser.error("--visibility requires --file")
 
+    if args.parity and args.file:
+        parser.error("--parity does not take --file")
+
     try:
-        if args.file:
+        if args.parity:
+            parity = run_parity()
+            report = {"ok": parity["esm"] == "PASS", "parity": parity}
+        elif args.file:
             document = load_json(args.file)
             validate_document(document)
             report = {"ok": True, "file": str(args.file)}
@@ -238,14 +331,17 @@ def main(argv: list[str] | None = None) -> int:
             report = run_all()
         if args.json:
             print(json.dumps(report, indent=2))
+        elif args.parity:
+            print(f"{'OK' if report['ok'] else 'FAIL'}: {report['parity']}")
         else:
             print(
                 f"OK: {len(report.get('valid_fixtures', []))} valid fixtures, "
-                f"{len(report.get('invalid_fixtures_rejected', []))} negative fixtures rejected"
+                f"{len(report.get('invalid_fixtures_rejected', []))} negative fixtures rejected, "
+                f"shared vectors: {report['parity']}"
                 if "valid_fixtures" in report
                 else f"OK: {report['file']}"
             )
-        return 0
+        return 0 if report["ok"] else 1
     except ScopeError as exc:
         if args.json:
             print(json.dumps({"ok": False, "code": exc.code, "message": exc.message}))

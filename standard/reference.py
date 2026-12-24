@@ -1,4 +1,4 @@
-"""Dependency-free Python reference parser and validator for wellmanifest/scope v0.5.0.
+"""Dependency-free Python reference parser and validator for wellmanifest/scope v0.6.0.
 
 Addressing hierarchy:
 
@@ -113,6 +113,11 @@ ALLOWED_REF_FIELDS = frozenset(
         "derived_credential_ref",
     }
 )
+
+# Both runtimes ignore the same characters around a value. `str.strip()` and
+# `String.trim()` differ, for example for U+FEFF and U+001C.
+ADDRESS_SPACE = " \t\n\r\f\v"
+SECRET_SPACE_RE = re.compile(r"^[\s\ufeff\x85\x1c-\x1f]+|[\s\ufeff\x85\x1c-\x1f]+$")
 
 SECRET_VALUE_PREFIXES = (
     "pa_at_",
@@ -309,7 +314,7 @@ def _scope_from_groups(groups: tuple[str | None, ...], code: str) -> Scope:
 def parse_scope(value: str) -> Scope:
     if not isinstance(value, str):
         raise ScopeError("SCOPE-URI-001", "Scope must be a string")
-    text = value.strip()
+    text = value.strip(ADDRESS_SPACE)
     match = SCOPE_RE.fullmatch(text)
     if match is None:
         raise ScopeError(
@@ -323,7 +328,7 @@ def parse_scope(value: str) -> Scope:
 def parse_service_ref(value: str) -> ServiceReference:
     if not isinstance(value, str):
         raise ScopeError("SCOPE-URI-002", "Service reference must be a string")
-    text = value.strip()
+    text = value.strip(ADDRESS_SPACE)
     match = SERVICE_RE.fullmatch(text)
     if match is None:
         raise ScopeError(
@@ -340,7 +345,7 @@ def parse_service_ref(value: str) -> ServiceReference:
 def parse_device_ref(value: str) -> DeviceReference:
     if not isinstance(value, str):
         raise ScopeError("SCOPE-URI-003", "Device reference must be a string")
-    match = DEVICE_RE.fullmatch(value.strip())
+    match = DEVICE_RE.fullmatch(value.strip(ADDRESS_SPACE))
     if match is None:
         raise ScopeError(
             "SCOPE-URI-003",
@@ -354,7 +359,7 @@ def parse_device_ref(value: str) -> DeviceReference:
 def parse_project_path(value: str) -> Scope:
     if not isinstance(value, str):
         raise ScopeError("SCOPE-PATH-001", "Project path must be a string")
-    text = value.strip()
+    text = value.strip(ADDRESS_SPACE)
     if "://" in text or text.startswith("/") or text.endswith("/") or ".." in text.split("/"):
         raise ScopeError("SCOPE-PATH-001", f"Invalid project path {value!r}")
     match = PROJECT_PATH_RE.fullmatch(text)
@@ -367,7 +372,7 @@ def parse_project_path(value: str) -> Scope:
 
 
 def _is_forbidden_key(key: str) -> bool:
-    normalized = key.strip().lower().replace("-", "_")
+    normalized = SECRET_SPACE_RE.sub("", key).lower().replace("-", "_")
     if normalized in ALLOWED_REF_FIELDS:
         return False
     return (
@@ -392,7 +397,7 @@ def assert_secret_free(obj: Any, path: str = "$") -> None:
         for index, item in enumerate(obj):
             assert_secret_free(item, f"{path}[{index}]")
     elif isinstance(obj, str):
-        stripped = obj.strip()
+        stripped = SECRET_SPACE_RE.sub("", obj)
         for prefix in SECRET_VALUE_PREFIXES:
             if stripped.startswith(prefix):
                 raise ScopeError(
@@ -409,7 +414,7 @@ def _validate_credential_ref(ref: Mapping[str, Any], path: str) -> tuple[str, st
     origin = ref.get("origin")
     if not isinstance(entry, str) or not entry:
         raise ScopeError("SCOPE-SCHEMA-001", f"CredentialRef missing entry at {path}")
-    if field not in {"api_key", "username", "password"}:
+    if not isinstance(field, str) or field not in {"api_key", "username", "password"}:
         raise ScopeError("SCOPE-SCHEMA-001", f"CredentialRef invalid field {field!r} at {path}")
     if not isinstance(origin, str) or not origin.startswith("https://"):
         raise ScopeError("SCOPE-SCHEMA-001", f"CredentialRef requires https:// origin at {path}")
@@ -589,7 +594,10 @@ def validate_project_tree(doc: Mapping[str, Any]) -> None:
                 if scope.domain != domain or scope.org != org:
                     raise ScopeError("SCOPE-PATH-001", "scope URI mismatches parent domain/org node")
                 _validate_availability(p_node, f"$.{scope.project_path}")
-                for idx, cref in enumerate(p_node.get("credential_refs", [])):
+                credential_refs = p_node.get("credential_refs", [])
+                if not isinstance(credential_refs, list):
+                    raise ScopeError("SCOPE-SCHEMA-001", "credential_refs must be an array")
+                for idx, cref in enumerate(credential_refs):
                     _validate_credential_ref(cref, f"$.{scope.project_path}.credential_refs[{idx}]")
                 _validate_services(
                     p_node.get("services"),
