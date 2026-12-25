@@ -1,0 +1,101 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-008",
+  "summary": "Accept root document maps and refuse empty or repeated documents",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-008/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "CHANGELOG.md",
+    "README.md",
+    "VERSION",
+    "docs/SPEC.md",
+    "dsl-manifest.json",
+    "standard/conformance.py",
+    "standard/package_documents.py",
+    "standard/reference.mjs",
+    "standard/reference.py",
+    "tests/test_package_documents.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "64108e330aac526194d02e1616a0d260bb608e0e",
+    "targetBranch": "main",
+    "outcome": "The package document check accepts root maps to canonical documents and refuses empty or repeated ones.",
+    "nonGoals": [
+      "No change of a document format, schema or parser",
+      "No copy of the wellmanifest/docs rules for canonical documents",
+      "No repair of the Atlas packages",
+      "No version bump; the 0.8.0 release is a separate ticket"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 5,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Follow the links of a short root document until something has content, and compare paragraphs with the project docs directory.",
+      "components": [
+        {
+          "name": "package-documents",
+          "paths": [
+            "standard/package_documents.py",
+            "standard/conformance.py",
+            "tests/test_package_documents.py",
+            "docs/SPEC.md",
+            "CHANGELOG.md"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 -m unittest discover -s tests"
+        ],
+        "evidence": "A root document with its own content and a root map to docs/ both pass."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python3 -m unittest discover -s tests"
+        ],
+        "evidence": "A headings-only document, a map to an empty document and a link loop are refused."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "python3 -m unittest discover -s tests"
+        ],
+        "evidence": "A long paragraph that a root document repeats from docs/ is refused."
+      }
+    ]
+  }
+}

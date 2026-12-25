@@ -362,12 +362,17 @@ def main(argv: list[str] | None = None) -> int:
             missing, broken = result["missing_documents"], result["broken_links"]
             for name in missing:
                 print(f"SCOPE-DOC-001: {name}: missing document")
+            for name in result["empty_documents"]:
+                print(f"SCOPE-DOC-001: {name}: no content, also not behind its links")
+            for copy in result["repeated_content"]:
+                print(f"SCOPE-DOC-001: {copy['file']}: repeats a paragraph of {copy['canonical']}")
             for link in broken:
                 print(f"SCOPE-DOC-001: {link['file']}: {link['target']}: {link['problem']}")
             print(
                 f"{'OK' if report['ok'] else 'FAIL'}: {result['projects']} projects, "
                 f"{result['files']} files, {result['excluded_files']} excluded, "
-                f"{len(missing)} missing documents, {len(broken)} of "
+                f"{len(missing)} missing, {len(result['empty_documents'])} empty and "
+                f"{len(result['repeated_content'])} repeated documents, {len(broken)} of "
                 f"{result['relative_links']} relative links broken, "
                 f"{result['external_links_not_checked']} external links not checked"
             )
