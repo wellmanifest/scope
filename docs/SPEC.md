@@ -142,9 +142,13 @@ An export of a record needs three separate inputs. None of them replaces another
 ### 3.8 Documents of a Package (`SCOPE-DOC-001`)
 Each project directory of a package MUST hold `README.md`, `todo.md`, `research.md`, `oss.md`, `dependencies.md`, `examples.md`, `bench.md` and `evidence.md`.
 
+- A required document MUST hold its content or be a map: a short document that links to it, for example `todo.md` to `docs/tasks.md`. Both layouts are valid, also side by side while a package moves from one to the other.
+- A map MUST lead, directly or through other maps, to a document with content. A document with headings only is empty.
+- A required document MUST NOT repeat a paragraph of the project's own `docs/`. Keep the text in one place and link to it.
 - Each relative link MUST lead to an existing file inside the package, and its anchor MUST exist in the Markdown target.
 - A package MAY exclude unchanged historical files from the link check. The report MUST state how many files were excluded.
 - External URLs are counted and not opened.
+- The canonical documents themselves (metadata, sections, evidence) are checked in their repository with the checker of `wellmanifest/docs`. This check does not repeat its rules.
 - This check does not prove that a statement is true. The policies in the documents are checked with `wellmanifest/policy-dsl` (`validate-markdown`).
 
 ## 4. Diagnostic Codes
@@ -162,10 +166,12 @@ Each project directory of a package MUST hold `README.md`, `todo.md`, `research.
 | `SCOPE-DERIVED-001` | Derived service reuses source credential entry instead of isolated derived entry |
 | `SCOPE-GRANT-001` | Export without a grant, or the grant names another scope, audience or operation, or has expired |
 | `SCOPE-VISIBILITY-001` | Field is not classified or not visible to the audience, or the visibility profile is invalid |
-| `SCOPE-DOC-001` | Package lacks a required document, or a relative link is broken |
+| `SCOPE-DOC-001` | Package lacks a required document, a required document is empty or repeats `docs/`, or a relative link is broken |
 | `SCOPE-SCHEMA-001` | Missing required schema identifier or malformed document structure |
 
 ## 5. Compatibility
+
+The next release changes no document format. The document check is stricter: a package with empty or repeated documents passed `0.7.0` and fails now.
 
 `0.7.0` changes no document format. The document check is a separate option.
 

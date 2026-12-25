@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- The document check accepts root documents that are maps to canonical documents, for example
+  `todo.md` to `docs/tasks.md`, next to root documents that hold their content.
+- It refuses an empty document, a map that leads to no content, and a paragraph that a root
+  document repeats from `docs/`. Such packages passed before.
+- No document format changed.
+
 ## 0.7.0 (2026-12-24)
 - `standard/conformance.py --documents` checks that each project of a package has its eight
   required documents and that relative links and anchors work (`SCOPE-DOC-001`).
