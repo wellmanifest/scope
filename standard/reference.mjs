@@ -1,4 +1,4 @@
-// Dependency-free ESM reference parser and validator for wellmanifest/scope v0.7.0.
+// Dependency-free ESM reference parser and validator for wellmanifest/scope v0.8.0.
 //
 // scope://<domain>/<org>/<project>[/<workspace>[/<user>]]
 // service://<scope>[/<service>]  (a scope URI plus exactly one trailing service segment)
