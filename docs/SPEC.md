@@ -1,6 +1,6 @@
 # Wellmanifest Scope Specification (`wellmanifest/scope`)
 
-Version: `0.7.0`  
+Version: `0.8.0`  
 Domain: `project-scope-addressing`  
 Status: Normative Specification
 
@@ -171,7 +171,7 @@ Each project directory of a package MUST hold `README.md`, `todo.md`, `research.
 
 ## 5. Compatibility
 
-The next release changes no document format. The document check is stricter: a package with empty or repeated documents passed `0.7.0` and fails now.
+`0.8.0` changes no document format. The document check is stricter: a package with empty or repeated documents passed `0.7.0` and fails now.
 
 `0.7.0` changes no document format. The document check is a separate option.
 

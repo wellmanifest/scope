@@ -1,4 +1,4 @@
-"""Dependency-free Python reference parser and validator for wellmanifest/scope v0.7.0.
+"""Dependency-free Python reference parser and validator for wellmanifest/scope v0.8.0.
 
 Addressing hierarchy:
 

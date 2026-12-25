@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dependency-free conformance checker for wellmanifest/scope v0.7.0."""
+"""Dependency-free conformance checker for wellmanifest/scope v0.8.0."""
 
 from __future__ import annotations
 

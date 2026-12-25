@@ -1,0 +1,86 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-009",
+  "summary": "Release scope 0.8.0 with the stricter document check",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P2",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-009/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "CHANGELOG.md",
+    "README.md",
+    "VERSION",
+    "docs/SPEC.md",
+    "dsl-manifest.json",
+    "standard/conformance.py",
+    "standard/reference.mjs",
+    "standard/reference.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "a33a737b86fefa1617c47479e7487f7832df824a",
+    "targetBranch": "main",
+    "outcome": "Users can pin a scope version that contains the stricter document check.",
+    "nonGoals": [
+      "Change a document format or a rule."
+    ],
+    "complexity": "M",
+    "estimatedMinutes": 30,
+    "budgets": {
+      "maxImplementationFiles": 8,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Raise the minor version because a check became stricter.",
+      "components": [
+        {
+          "name": "release metadata",
+          "paths": [
+            "CHANGELOG.md",
+            "README.md",
+            "VERSION",
+            "docs/SPEC.md",
+            "dsl-manifest.json",
+            "standard/conformance.py",
+            "standard/reference.mjs",
+            "standard/reference.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 standard/conformance.py",
+          "python3 -m unittest discover -s tests"
+        ],
+        "evidence": "VERSION"
+      }
+    ]
+  }
+}

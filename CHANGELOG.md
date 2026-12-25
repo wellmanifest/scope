@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 (2026-12-25)
 - The document check accepts root documents that are maps to canonical documents, for example
   `todo.md` to `docs/tasks.md`, next to root documents that hold their content.
 - It refuses an empty document, a map that leads to no content, and a paragraph that a root

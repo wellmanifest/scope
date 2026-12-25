@@ -4,7 +4,7 @@ Normative Wellmanifest domain pack for **`[domain]/[org]/[project]`** project st
 with **`[workspace]`** and **`[user]`** tiers, **`scope://`** authority scopes,
 **`service://`** derived service addressing, and cross-layer project custody/identity/delivery bindings.
 
-Status: `0.7.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & ESM reference parsers, and conformance test suite.
+Status: `0.8.0` — normative vocabulary, Draft 2020-12 JSON Schemas, Python & ESM reference parsers, and conformance test suite.
 
 ## HOME vs ADOPT (boundary matrix)
 
