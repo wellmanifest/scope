@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/wellmanifest/dsl/b7d0595c95e5abbb48ebfdbdae0bc6d43c6f82f4/schemas/dsl-manifest.schema.json",
+  "$schema": "https://raw.githubusercontent.com/wellmanifest/dsl/c9b44856168e80a0738342d0551c0f2ff64012c2/schemas/dsl-manifest.schema.json",
   "schema": "wellmanifest.dsl/manifest/v1",
   "id": "wellmanifest.scope",
   "name": "Wellmanifest Project Scope & Service Addressing Standard",
@@ -14,7 +14,6 @@
       "responsibilities": [
         "semantics",
         "validation",
-        "addressing-grammar",
         "compatibility",
         "security"
       ]
@@ -41,82 +40,164 @@
   ],
   "artifacts": [
     {
-      "id": "schema:scope-uri",
       "path": "schemas/scope-uri.schema.json",
-      "mediaType": "application/schema+json",
-      "purpose": "JSON Schema primitives for project, workspace and user tiers, scope://, service://, device://, and opaque credential_ref"
+      "role": "normative-source",
+      "digest": "sha256:4cf34a6495dfbd01d933c2e273e0526187a7dd1f5b0986087e0102ed86acb560"
     },
     {
-      "id": "schema:project-tree",
       "path": "schemas/project-tree.schema.json",
-      "mediaType": "application/schema+json",
-      "purpose": "JSON Schema for domain/org/project/workspace/user trees and derived VM/LLM services"
+      "role": "schema",
+      "digest": "sha256:894d7e784551ab6631f700aec609f4daaa27d6135abf08b1af9bae31294a1c85"
     },
     {
-      "id": "schema:service-catalog",
       "path": "schemas/service-catalog.schema.json",
-      "mediaType": "application/schema+json",
-      "purpose": "JSON Schema for secret-free service:// catalogs"
+      "role": "schema",
+      "digest": "sha256:f3c044a7a7d7133b90cbba6d69b5816097af3a3f24508c59cc3c60a3724a8259"
     },
     {
-      "id": "schema:scope-binding",
       "path": "schemas/scope-binding.schema.json",
-      "mediaType": "application/schema+json",
-      "purpose": "JSON Schema for cross-layer PersonAuth/Lockerless/Twinerd/TellMesh/OQLLM bindings"
+      "role": "schema",
+      "digest": "sha256:0308f6e20394c326be314e80f5de4e1339d4de822367ef3cdadbf3c22948d68e"
     },
     {
-      "id": "schema:scope-export",
       "path": "schemas/scope-export.schema.json",
-      "mediaType": "application/schema+json",
-      "purpose": "JSON Schema for field visibility profiles and audience exports"
+      "role": "schema",
+      "digest": "sha256:1f33b0f7e77e2180dedd814080123d3eac57a8c52b99d6d348653917ba9892b8"
     },
     {
-      "id": "doc:specification",
       "path": "docs/SPEC.md",
-      "mediaType": "text/markdown",
-      "purpose": "Normative grammar, tier hierarchy, path bijection, secret-free and derived-isolation rules"
+      "role": "documentation",
+      "digest": "sha256:257cb55dd8be6797796294674b644381150001b1b74ded93af0bcb053ada294f"
     },
     {
-      "id": "doc:architecture",
       "path": "docs/ARCHITECTURE.md",
-      "mediaType": "text/markdown",
-      "purpose": "Cross-ecosystem architecture across PersonAuth, Lockerless, Twinerd, TellMesh, and OQLLM"
+      "role": "documentation",
+      "digest": "sha256:011de5521e5477135e99a2e79c4743e3edd93116e9382b38c020f819704c528c"
     },
     {
-      "id": "doc:adoption",
       "path": "docs/ADOPTION_GUIDE.md",
-      "mediaType": "text/markdown",
-      "purpose": "Adoption and alignment guide for prepanel, credential-vault, taskand, and account-runtime"
+      "role": "documentation",
+      "digest": "sha256:aad4a63bd17dc211686e8d2daec61e30b05559a025c4447a2b2ad3dc3efbf573"
     },
     {
-      "id": "tool:reference-python",
       "path": "standard/reference.py",
-      "mediaType": "text/x-python",
-      "purpose": "Dependency-free Python reference parser and validator"
+      "role": "parser-contract",
+      "digest": "sha256:816674f5990509b152d9be94c51dfd1dc35561bc0840416a4e69df9d17b287d4"
     },
     {
-      "id": "tool:reference-esm",
       "path": "standard/reference.mjs",
-      "mediaType": "application/javascript",
-      "purpose": "Dependency-free Node.js ESM reference parser and validator"
+      "role": "parser-contract",
+      "digest": "sha256:3180fa83a778148ca64295d07a2c01954bdd86e552954a8b4130fc7f9688159d"
     },
     {
-      "id": "tool:parity-esm",
       "path": "standard/parity.mjs",
-      "mediaType": "application/javascript",
-      "purpose": "Runs the shared vectors with the ESM reference"
+      "role": "parser-contract",
+      "digest": "sha256:1a7c95831fe5040d74db8c51f0b495691c6f913caf5e26ef730da0e8aa0e3247"
     },
     {
-      "id": "tool:package-documents",
       "path": "standard/package_documents.py",
-      "mediaType": "text/x-python",
-      "purpose": "Checks required documents and relative links of a project package"
+      "role": "parser-contract",
+      "digest": "sha256:c27ea580ab22eb4d6b27ffe581e8a155b3cecbef1efc4a17992ce1ba57551140"
     },
     {
-      "id": "tool:conformance",
       "path": "standard/conformance.py",
-      "mediaType": "text/x-python",
-      "purpose": "Dependency-free conformance validator"
+      "role": "parser-contract",
+      "digest": "sha256:d474cc0790b014a8f30871df0c6a163c2df65eadfc2578197162323d3833b0b6"
     }
-  ]
+  ],
+  "namespaces": [
+    {
+      "prefix": "scope",
+      "uri": "https://wellmanifest.com/scope/"
+    }
+  ],
+  "projections": [],
+  "lifecycle": {
+    "compatibility": "semver",
+    "stability": "experimental",
+    "breaking": "major",
+    "additive": "minor",
+    "fix": "patch"
+  },
+  "semantics": {
+    "effectModel": "declarative-policy",
+    "unknownPolicy": "reject",
+    "authoritySchema": null
+  },
+  "llm": {
+    "mode": "none",
+    "requestSchemas": [],
+    "responseSchemas": [],
+    "naturalLanguage": "forbidden",
+    "sourceSchema": null,
+    "decisionProtocol": "none",
+    "modelAuthority": "none",
+    "strict": true
+  },
+  "documentation": {
+    "vocabularyKind": "documents",
+    "commandRoot": "docs",
+    "errorRoot": "docs/ERROR",
+    "criticalRoot": "docs/CRITICAL",
+    "commands": [],
+    "errorCodes": [],
+    "criticalCodes": []
+  },
+  "findingPolicy": {
+    "schema": "wellmanifest.dsl/findings/v1",
+    "requiredProducers": [
+      "wellmanifest.scope.conformance"
+    ],
+    "securityProducers": [
+      "wellmanifest.scope.conformance"
+    ],
+    "blockingSeverities": [
+      "critical"
+    ],
+    "requireEvaluable": true,
+    "blockUnresolvedSecurity": true
+  },
+  "publicationPolicy": {
+    "declaredTier": "review",
+    "deterministic": true,
+    "independentReview": true,
+    "externalAuthority": false,
+    "runtimeIsolation": false
+  },
+  "conformance": {
+    "levels": [
+      "manifest",
+      "contract"
+    ],
+    "commands": [
+      "python3 -m unittest discover -s tests -v"
+    ],
+    "validExamples": [],
+    "invalidExamples": []
+  },
+  "mappings": [
+    {
+      "standard": "wellmanifest/dsl",
+      "version": "0.1.0-dev",
+      "relation": "implements",
+      "uri": "https://github.com/wellmanifest/dsl"
+    }
+  ],
+  "standardsLock": {
+    "schema": "wellmanifest.standards-lock/v1",
+    "entries": [
+      {
+        "standard": "wellmanifest.dsl",
+        "version": "0.1.0-dev",
+        "repository": "https://github.com/wellmanifest/dsl",
+        "revision": "c9b44856168e80a0738342d0551c0f2ff64012c2",
+        "contracts": [
+          {
+            "ref": "https://wellmanifest.com/schemas/dsl-manifest/v1",
+            "digest": "sha256:e64b59c27c6ae20b7a889b03a33eddaab80c29d93492ac838bd6e06e6a74cf15"
+          }
+        ]
+      }
+    ]
+  }
 }
