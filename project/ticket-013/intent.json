@@ -1,0 +1,81 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-013",
+  "summary": "Accept non-PLF native Planfile ticket keys in criterion readback (pe-01)",
+  "workstream": "integration",
+  "classification": {
+    "kind": "BUG",
+    "priority": "P0",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-013/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/criterion_readback.py",
+    "tests/test_criterion_readback.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "94cc5779db0164ac09f742356958631cf5c9b80f",
+    "targetBranch": "main",
+    "outcome": "Criterion readback accepts well-formed non-PLF native Planfile ticket keys (such as STARTER-010, NP-101, PDSL-008) while continuing to reject malformed keys and ticket mismatches.",
+    "nonGoals": [
+      "Relaxing exact ticket equality between expected Criterion and reader observations",
+      "Modifying Scope vocabulary, release metadata, or granting execution authority"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Generalize the ticket regex in standard/criterion_readback.py from PLF-[0-9]+ to [A-Z][A-Z0-9]{0,15}-[0-9]{1,12} and add unit tests covering real non-PLF Planfile prefixes and malformed inputs.",
+      "components": [
+        {
+          "name": "criterion-readback",
+          "paths": [
+            "standard/criterion_readback.py",
+            "tests/test_criterion_readback.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert this commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 -m unittest discover -s tests -p test_criterion_readback.py"
+        ],
+        "evidence": "STARTER-010, NP-101, and PDSL-008 verify cleanly when matched, reject cross-ticket mismatch, and malformed keys fail closed without invoking readers."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python3 -m unittest discover -s tests"
+        ],
+        "evidence": "Full Scope test suite passes with zero regressions."
+      }
+    ]
+  }
+}

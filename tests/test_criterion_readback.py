@@ -188,3 +188,20 @@ class ReadbackTests(unittest.TestCase):
             del data[key]
             self.reader.runtime.return_value = replace(self.live, journal=data)
             self.unknown()
+
+    def test_non_plf_native_planfile_ticket_keys(self):
+        for ticket in ("STARTER-010", "NP-101", "PDSL-008"):
+            with self.subTest(accepted=ticket):
+                self.prepare(replace(policy(stage="test"), ticket=ticket))
+                result = self.observe()
+                self.assertEqual((result.state, result.evidence, result.expires_at),
+                                 ("VERIFIED", (self.pub.evidence_sha256,), EXPIRY))
+                self.reader.publication.return_value = replace(
+                    self.pub, criterion=replace(self.c, ticket="PLF-123"))
+                self.unknown()
+        for bad in ("", "123", "plf-123", "PLF-", "PLF-abc", "PLF-123 extra",
+                    "0ABC-1", "PLF-1-2", "A" * 17 + "-1", "PLF-" + "1" * 13):
+            with self.subTest(rejected=bad):
+                self.prepare(replace(policy(stage="test"), ticket=bad))
+                self.unknown()
+                self.assertEqual(self.reader.mock_calls, [])

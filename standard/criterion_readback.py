@@ -111,7 +111,7 @@ def _subject(c):
             and all(_hash(x) for x in (c.criterion_sha256, c.policy_sha256, c.profile_sha256, c.artifact_sha256))
             and re.fullmatch(re.escape(repo) + r"/[a-z0-9][a-z0-9-]*#[a-z0-9-]+:" + c.criterion_sha256[:16],
                              c.criterion_id)
-            and re.fullmatch(r"PLF-[0-9]+", c.ticket) and _text(c.ticket_revision)
+            and re.fullmatch(r"[A-Z][A-Z0-9]{0,15}-[0-9]{1,12}", c.ticket) and _text(c.ticket_revision)
             and c.stage in ("test", "artifact", "runtime")
             and type(c.pull_request) is int and c.pull_request > 0
             and all(re.fullmatch("[0-9a-f]{40}", x) for x in (c.head_sha, c.base_sha, c.merge_sha))
