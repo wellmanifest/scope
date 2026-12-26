@@ -1,0 +1,98 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-012",
+  "summary": "Compose criterion readbacks from protected checks and deployment evidence (pe-01)",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-012/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "docs/CRITERION_READBACK.md",
+    "standard/criterion_readback.py",
+    "tests/test_criterion_readback.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "23939574522f43bb827d73550b9e66376e5962b3",
+    "targetBranch": "main",
+    "outcome": "A dependency-free Scope reference consumer distinguishes evidence for one TODO criterion at each stage using protected owner observations.",
+    "nonGoals": [
+      "No changes to the scope vocabulary, owners, check inventory, signing or permission rules.",
+      "No new store, publisher, approval, activation or change to a ticket or its status.",
+      "No automatic qualification of the historical PE-01 Planfile record or change to public release metadata."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 28,
+    "budgets": {
+      "maxImplementationFiles": 3,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Compose protected readbacks in a pure reference consumer. Reuse Scope parsers, the published check-run evaluator and the deployment owner's validated results.",
+      "components": [
+        {
+          "name": "criterion-readback",
+          "paths": [
+            "standard/criterion_readback.py",
+            "tests/test_criterion_readback.py",
+            "docs/CRITERION_READBACK.md"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Remove the optional consumer from the caller and revert its change through a reviewed ticket."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 -m unittest discover -s tests"
+        ],
+        "evidence": "Bind the canonical task and criterion revision to one project, native ticket, protected policy, test profile and precise publication subject."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python3 -m unittest discover -s tests"
+        ],
+        "evidence": "Use independently collected required checks on the exact candidate and base before merge. Reject missing, stale, mixed or self-reported observations."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "python3 -m unittest discover -s tests"
+        ],
+        "evidence": "Keep a release and a deployed target distinct from check success. Require exact artifact provenance, service, activation and fresh independent runtime readback."
+      },
+      {
+        "criterion": "AC-04",
+        "commands": [
+          "python3 -m unittest discover -s tests"
+        ],
+        "evidence": "Demonstrate the two-project pilot and negative cases without storing evidence, executing work, closing tickets or awarding authority."
+      }
+    ]
+  }
+}
