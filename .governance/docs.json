@@ -2,6 +2,6 @@
   "schema": "wellmanifest.docs/adoption/v1",
   "repository": "wellmanifest/scope",
   "standard": "wellmanifest/docs",
-  "source_revision": "aa92136b4e94f48355c39fb206286aba024c6aa4",
-  "policy_sha256": "af5fde2d52e1c292e569cd47a4068f0e42181a8f8fb9fc21737a569bee9a206f"
+  "source_revision": "3c44d73f5c8c80d4db7c46777b9fc82439343d3f",
+  "policy_sha256": "40744f7fadc83d1b38ddd370f6dabd7de13d7b0ee718aaad79057a929b4c1239"
 }
