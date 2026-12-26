@@ -1,0 +1,73 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-011",
+  "summary": "Bump docs.json adoption pin to wellmanifest/docs 0.7.0 (3c44d73f)",
+  "workstream": "governance",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P1",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-011/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    ".governance/docs.json"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "230d2739098474c242adb5c83cc14bec9c8b2d56",
+    "targetBranch": "main",
+    "outcome": "Update .governance/docs.json adoption pin from wellmanifest/docs aa92136b4e94 to 3c44d73f5c8c (policy.json 0.7.0, sha256 40744f7f...) so wellmanifest/docs check.py reports DOCS_ADOPTION ok.",
+    "nonGoals": [
+      "Modifying package_documents.py or conformance.py (already delivered in PR #12/#13).",
+      "Creating git tags or closing GitHub issues."
+    ],
+    "complexity": "XS",
+    "estimatedMinutes": 5,
+    "budgets": {
+      "maxImplementationFiles": 1,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Update only source_revision and policy_sha256 in .governance/docs.json to match wellmanifest/docs@3c44d73f.",
+      "components": [
+        {
+          "name": "docs-adoption-pin",
+          "paths": [
+            ".governance/docs.json"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 ../docs/docs/standard/check.py --root . --standard-revision 3c44d73f5c8c80d4db7c46777b9fc82439343d3f",
+          "./project/governance-check.sh --actor agent"
+        ],
+        "evidence": "wellmanifest/docs checker returns ok=true with 0 findings and governance gate passes."
+      }
+    ]
+  }
+}
