@@ -1,0 +1,90 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-026",
+  "summary": "Use Luhn PAN validation in local_session_metadata collector",
+  "workstream": "integration",
+  "classification": {
+    "kind": "BUG",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-026/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/local_session_metadata.py",
+    "tests/test_local_session_metadata.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "7abacd9169c5ce3ee9a5df71012e54195edf1b5a",
+    "targetBranch": "main",
+    "outcome": "Replace raw regex-only PAN matching in standard/local_session_metadata.py with Luhn mod-10 validated PAN matching so non-Luhn 14-digit hyphenated ownerSession IDs do not false-positive while Luhn-valid PANs remain blocked.",
+    "nonGoals": [
+      "Disabling PAN detection or modifying other scanners/modules.",
+      "Modifying operations/dockuri.json or foreign worktrees."
+    ],
+    "complexity": "XS",
+    "estimatedMinutes": 10,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add pure stdlib _passes_luhn and _has_luhn_pan helpers inside standard/local_session_metadata.py and add regression coverage in tests/test_local_session_metadata.py.",
+      "components": [
+        {
+          "name": "local-session-metadata-collector",
+          "paths": [
+            "standard/local_session_metadata.py",
+            "tests/test_local_session_metadata.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "ruff check standard/local_session_metadata.py tests/test_local_session_metadata.py",
+          "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest tests/test_local_session_metadata.py -v"
+        ],
+        "evidence": "Non-Luhn ownerSession passes cleanly while Luhn-valid PAN still triggers payment_card_pan_forbidden."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests -q"
+        ],
+        "evidence": "All unit tests pass."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "wellman check",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "0 wellman errors and GOV-PASS."
+      }
+    ]
+  }
+}

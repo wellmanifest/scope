@@ -267,6 +267,36 @@ class LocalSessionMetadataTests(unittest.TestCase):
             self.assertIn("repo_mismatch_in_lease", res["findings"])
             self.assertIn("invalid_lease_record", res["findings"])
 
+    def test_non_luhn_hyphenated_owner_session_id_does_not_false_positive(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            leases_dir = root / ".subactor" / "leases"
+            leases_dir.mkdir(parents=True)
+            _write_lease(
+                leases_dir,
+                "ticket-106--ts-a.json",
+                _make_lease(
+                    ticket_id="ticket-106",
+                    worktree_id="ticket-106--ts-a",
+                    session="2026-1229-1506-57",
+                ),
+            )
+            _write_lease(
+                leases_dir,
+                "ticket-107--ts-b.json",
+                _make_lease(
+                    ticket_id="ticket-107",
+                    worktree_id="ticket-107--ts-b",
+                    session="allocation-2026-12-29T15:06:56Z-313151-3c72cdde",
+                ),
+            )
+            res = self._call(root)
+            self.assertTrue(res["valid"])
+            self.assertEqual(res["status"], "COLLECTED")
+            self.assertEqual(res["findings"], [])
+            self.assertEqual(len(res["snapshots"]), 2)
+            self.assertEqual(res["production_gate"], "HOLD")
+
 
 if __name__ == "__main__":
     unittest.main()
