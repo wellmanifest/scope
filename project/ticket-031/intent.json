@@ -1,0 +1,102 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-031",
+  "summary": "Add read-only independent criterion acceptance qualifier and DockURI entry for Atlas r6.60",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-031/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json",
+    "standard/independent_acceptance_qualifier.py",
+    "tests/test_dockuri_manifest.py",
+    "tests/test_independent_acceptance_qualifier.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "fdf263147c87b4da708993796f97810dff66cd45",
+    "targetBranch": "main",
+    "outcome": "Add read-only qualify_independent_criterion_acceptance in standard/independent_acceptance_qualifier.py, register it as the 10th op in operations/dockuri.json, and cover it with unit and manifest tests for Atlas r6.60 Item #1.",
+    "nonGoals": [
+      "Granting execution, approval, auto-import, or production authority.",
+      "Modifying foreign worktrees or existing standards."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Stdlib-only fail-closed qualifier distinguishing PR code review, unreviewed/self-merged items, and full criterion+digest independent decisions, registered in operations/dockuri.json.",
+      "components": [
+        {
+          "name": "independent-acceptance-qualifier",
+          "paths": [
+            "standard/independent_acceptance_qualifier.py",
+            "tests/test_independent_acceptance_qualifier.py"
+          ]
+        },
+        {
+          "name": "dockuri-manifest",
+          "paths": [
+            "operations/dockuri.json",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Register proc://wellmanifest-scope/qualify-independent-criterion-acceptance/v1 in operations/dockuri.json."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_independent_acceptance_qualifier.py' -v"
+        ],
+        "evidence": "All classification, digest pin, secret/path/PAN, and determinism unit tests pass."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_dockuri_manifest.py' -v"
+        ],
+        "evidence": "All 10 manifest entries pass conformance, callable resolution, HOLD constants, and smoke invocation."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "ruff check standard/independent_acceptance_qualifier.py tests/test_independent_acceptance_qualifier.py tests/test_dockuri_manifest.py",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -q",
+          "wellman check",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "Zero ruff issues, full unit suite passes, wellman 0 errors, and GOV-PASS."
+      }
+    ]
+  }
+}
