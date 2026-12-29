@@ -291,6 +291,90 @@ class SessionContinuityTests(unittest.TestCase):
                 self.assertIn(expected, res["findings"])
                 _assert_hold(self, res)
 
+    def test_render_session_continuity_markdown_determinism_and_escaping(self) -> None:
+        from session_continuity import render_session_continuity_markdown
+
+        res = evaluate_session_continuity(
+            window_start=WS,
+            window_end=WE,
+            as_of=AS_OF,
+            scope_repos=["wellmanifest/scope"],
+            snapshots=[
+                _snap(
+                    event_id="evt-md-1",
+                    producer_id="agent:antigravity-readback",
+                    repo="wellmanifest/scope",
+                    sequence=1,
+                    ticket_ref="ticket-028",
+                    worktree_ref="wt-scope-028",
+                )
+            ],
+            incoming_proposals=[
+                {
+                    "proposal_id": "prop|pipe\nline",
+                    "repo": "wellmanifest/scope",
+                    "ticket_ref": "ticket-028",
+                    "plan_changed": False,
+                }
+            ],
+        )
+        md1 = render_session_continuity_markdown(res)
+        md2 = render_session_continuity_markdown(res)
+        self.assertEqual(md1, md2)
+        self.assertTrue(md1.endswith("\n") and not md1.endswith("\n\n"))
+        self.assertIn("# Session Continuity Readback", md1)
+        self.assertIn(res["readback_digest"], md1)
+        self.assertIn("`auto_takeover`: `false`", md1)
+        self.assertIn("`auto_lease_release`: `false`", md1)
+        self.assertIn("`production_gate`: `HOLD`", md1)
+        self.assertIn("## Recommendations", md1)
+        self.assertIn(r"prop\|pipe line", md1)
+        self.assertIn("`CONTINUE_EXISTING`", md1)
+
+    def test_render_session_continuity_markdown_empty_frame_review_unknown(self) -> None:
+        from session_continuity import render_session_continuity_markdown
+
+        res = evaluate_session_continuity(
+            window_start=WS,
+            window_end=WE,
+            as_of=AS_OF,
+            scope_repos=["wellmanifest/scope"],
+            snapshots=[],
+            incoming_proposals=[
+                {
+                    "proposal_id": "prop-empty-1",
+                    "repo": "wellmanifest/scope",
+                    "ticket_ref": "ticket-099",
+                    "plan_changed": False,
+                }
+            ],
+        )
+        md = render_session_continuity_markdown(res)
+        self.assertIn("`REVIEW_UNKNOWN`", md)
+        self.assertIn("missing_snapshot_coverage", md)
+        self.assertIn("`auto_lease_release`: `false`", md)
+        self.assertIn("`production_gate`: `HOLD`", md)
+
+    def test_render_session_continuity_markdown_rejects_bad_schema_and_secrets(self) -> None:
+        from session_continuity import render_session_continuity_markdown
+
+        with self.assertRaisesRegex(ValueError, "invalid_session_continuity_schema"):
+            render_session_continuity_markdown({"schema": "unknown/v0"})
+
+        valid = evaluate_session_continuity(
+            window_start=WS,
+            window_end=WE,
+            as_of=AS_OF,
+            scope_repos=["wellmanifest/scope"],
+            snapshots=[],
+            incoming_proposals=[],
+        )
+        fake_token = "gh" + "p_" + ("A" * 24)
+        tampered = dict(valid)
+        tampered["readback_digest"] = fake_token
+        with self.assertRaises(ValueError):
+            render_session_continuity_markdown(tampered)
+
 
 if __name__ == "__main__":
     unittest.main()

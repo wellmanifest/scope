@@ -429,3 +429,78 @@ def evaluate_session_continuity(
         "acceptance_granted": False,
         "production_gate": "HOLD",
     }
+
+
+def _md_cell(value: Any) -> str:
+    if value is None:
+        return "-"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (list, tuple)):
+        text = ", ".join(_md_cell(item) for item in value)
+    else:
+        text = str(value)
+    text = text.replace("\r", " ").replace("\n", " ").replace("|", r"\|").strip()
+    return text if text else "-"
+
+
+def render_session_continuity_markdown(report: Mapping[str, Any]) -> str:
+    """Render a session continuity readback report as deterministic read-only Markdown."""
+    if not isinstance(report, Mapping) or report.get("schema") != SESSION_CONTINUITY_SCHEMA:
+        raise ValueError("invalid_session_continuity_schema")
+    scan_findings: list[str] = []
+    _scan_payload(report, scan_findings)
+    if scan_findings:
+        raise ValueError(",".join(scan_findings))
+
+    lines = [
+        "# Session Continuity Readback",
+        "",
+        f"- `readback_digest`: `{_md_cell(report.get('readback_digest'))}`",
+        f"- `valid`: `{_md_cell(report.get('valid'))}`",
+        f"- `window`: `{_md_cell(report.get('window_start'))}` .. `{_md_cell(report.get('window_end'))}` (as_of `{_md_cell(report.get('as_of'))}`)",
+        f"- `cadence_seconds`: `{_md_cell(report.get('cadence_seconds'))}` | `lookback_seconds`: `{_md_cell(report.get('lookback_seconds'))}` | `freshness_seconds`: `{_md_cell(report.get('freshness_seconds'))}`",
+        f"- `deduplicated_count`: `{_md_cell(report.get('deduplicated_count'))}`",
+        f"- `scope_repos`: {_md_cell(report.get('scope_repos') or [])}",
+        f"- `covered_repos`: {_md_cell(report.get('covered_repos') or [])}",
+        f"- `authority`: `{_md_cell(report.get('authority'))}` | `grants_execution_authority`: `{_md_cell(report.get('grants_execution_authority'))}` | `auto_takeover`: `{_md_cell(report.get('auto_takeover'))}` | `auto_lease_release`: `{_md_cell(report.get('auto_lease_release'))}` | `auto_import`: `{_md_cell(report.get('auto_import'))}` | `acceptance_granted`: `{_md_cell(report.get('acceptance_granted'))}` | `production_gate`: `{_md_cell(report.get('production_gate'))}`",
+        "",
+        "## Recommendations",
+        "",
+    ]
+    recommendations = report.get("recommendations")
+    if isinstance(recommendations, list) and recommendations:
+        lines.extend(
+            [
+                "| Proposal | Repo | Ticket | Recommendation | Reason |",
+                "|---|---|---|---|---|",
+            ]
+        )
+        for row in recommendations:
+            if not isinstance(row, Mapping):
+                continue
+            lines.append(
+                f"| `{_md_cell(row.get('proposal_id'))}` | {_md_cell(row.get('repo'))} | "
+                f"`{_md_cell(row.get('ticket_ref'))}` | `{_md_cell(row.get('recommendation'))}` | "
+                f"{_md_cell(row.get('reason'))} |"
+            )
+    else:
+        lines.append("_none_")
+
+    lines.extend(["", "## Conflicts", ""])
+    conflicts = report.get("conflicts")
+    if isinstance(conflicts, list) and conflicts:
+        for item in conflicts:
+            lines.append(f"- {_md_cell(item)}")
+    else:
+        lines.append("_none_")
+
+    lines.extend(["", "## Findings", ""])
+    findings = report.get("findings")
+    if isinstance(findings, list) and findings:
+        for item in findings:
+            lines.append(f"- `{_md_cell(item)}`")
+    else:
+        lines.append("_none_")
+
+    return "\n".join(lines) + "\n"
