@@ -1,0 +1,90 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-015",
+  "summary": "Compose read-only return receipt export and verifier from Scope visibility contracts",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-015/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/return_receipt.py",
+    "tests/test_return_receipt.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "91e81bf1635f9795e784dd3b8c8ae12e041cf425",
+    "targetBranch": "main",
+    "outcome": "Compose read-only return receipt export and PASS/FAIL/UNKNOWN verifier in standard/return_receipt.py by reusing existing reference.create_export, reference.check_export, and reference.validate_visibility contracts, verified by tests/test_return_receipt.py.",
+    "nonGoals": [
+      "Extending Scope vocabulary or modifying standard/reference.py, schemas/, or dsl-manifest.json.",
+      "Granting execution, auto-import, or approval authority in any return receipt or verification result."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Add pure-stdlib standard/return_receipt.py wrapping existing Scope visibility/export contracts with separate source_sha256/exported_sha256 provenance, explicit redaction acknowledgement, recursive incomplete-snapshot detection, and immutable non-authority flags.",
+      "components": [
+        {
+          "name": "return-receipt",
+          "paths": [
+            "standard/return_receipt.py",
+            "tests/test_return_receipt.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add new module standard/return_receipt.py exporting RETURN_RECEIPT_SCHEMA, VERIFICATION_SCHEMA, canonical_sha256, export_return_receipt, and verify_return_receipt."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the ticket commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "ruff check standard/return_receipt.py tests/test_return_receipt.py"
+        ],
+        "evidence": "standard/return_receipt.py"
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python3 -B -m unittest discover -s tests -p test_return_receipt.py -v"
+        ],
+        "evidence": "tests/test_return_receipt.py"
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "python3 -B -m unittest discover -s tests -v"
+        ],
+        "evidence": "tests/test_return_receipt.py"
+      }
+    ]
+  }
+}
