@@ -1,0 +1,90 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-036",
+  "summary": "Add bounded domain catalog split qualifier and DockURI op",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-036/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json",
+    "standard/domain_catalog_split.py",
+    "tests/test_dockuri_manifest.py",
+    "tests/test_domain_catalog_split.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "efdfb5af3d5b2693670274fc821d4f3ed5b30aae",
+    "targetBranch": "main",
+    "outcome": "Add pure read-only qualify_bounded_domain_catalog_split (standard/domain_catalog_split.py) with unit tests, register it as the 14th op in operations/dockuri.json, and update tests/test_dockuri_manifest.py (13 -> 14).",
+    "nonGoals": [
+      "Bypassing the 64 operations-per-group ApiFit/CoTutorial cap or creating a new resolver.",
+      "Modifying foreign worktree registry-dsl--verify-registry-compat or granting execution/acceptance authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Implement a stdlib-only read-only domain catalog split qualifier modeled on source_pin_audit.py and register proc://wellmanifest-scope/qualify-bounded-domain-catalog-split/v1 in operations/dockuri.json with closed schemas and HOLD invariants.",
+      "components": [
+        {
+          "name": "domain-catalog-split",
+          "paths": [
+            "standard/domain_catalog_split.py",
+            "tests/test_domain_catalog_split.py",
+            "operations/dockuri.json",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Register proc://wellmanifest-scope/qualify-bounded-domain-catalog-split/v1 in operations/dockuri.json."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python3 -B -m unittest discover -s tests -p 'test_domain_catalog_split.py' -v",
+          "python3 -B -m unittest discover -s tests -p 'test_dockuri_manifest.py' -v"
+        ],
+        "evidence": "Bounded split passes, unsplit 65 > 64 and cap-override fail closed, metadata/URI/hygiene checks pass, and 14/14 DockURI ops validate."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python3 -B -m unittest discover -s tests",
+          "wellman check",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "143 tests pass, wellman 0 error(s), and GOV-PASS."
+      }
+    ]
+  }
+}
