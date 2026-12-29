@@ -12,7 +12,11 @@ STANDARD_DIR = ROOT / "standard"
 if str(STANDARD_DIR) not in sys.path:
     sys.path.insert(0, str(STANDARD_DIR))
 
-from source_pin_audit import SOURCE_PIN_AUDIT_SCHEMA, audit_source_pin_records
+from source_pin_audit import (
+    SOURCE_PIN_AUDIT_SCHEMA,
+    audit_source_pin_records,
+    render_source_pin_audit_markdown,
+)
 
 H1 = "a" * 64
 H2 = "b" * 64
@@ -135,6 +139,47 @@ class SourcePinAuditTests(unittest.TestCase):
         r1 = audit_source_pin_records([_rec()])
         r2 = audit_source_pin_records([_rec()])
         self.assertEqual(r1["report_digest"], r2["report_digest"])
+
+    def test_render_markdown_deterministic_escaping_and_fail_closed(self) -> None:
+        report = audit_source_pin_records([_rec()])
+        md1 = render_source_pin_audit_markdown(report)
+        md2 = render_source_pin_audit_markdown(report)
+        self.assertEqual(md1, md2)
+        self.assertIn("# Source-Pin Audit", md1)
+        self.assertIn("## Records", md1)
+        self.assertIn("## Duplicate Criterion IDs", md1)
+        self.assertIn("## Findings", md1)
+        self.assertIn(report["report_digest"], md1)
+        self.assertIn("`OK_AT_MERGE`", md1)
+        self.assertIn("`production_gate`: `HOLD`", md1)
+
+        custom = dict(report)
+        custom["records"] = [
+            {
+                **report["records"][0],
+                "ref": "docs/a|b\nc.json",
+                "findings": ["pin|drift", "note\nline"],
+            }
+        ]
+        escaped = render_source_pin_audit_markdown(custom)
+        self.assertIn(r"docs/a\|b c.json", escaped)
+        self.assertIn(r"pin\|drift, note line", escaped)
+        self.assertNotIn(r"\\|", escaped)
+
+        for bad_schema in ({}, {"schema": "wrong"}):
+            with self.assertRaises(ValueError):
+                render_source_pin_audit_markdown(bad_schema)
+
+        secret_val = "s" + "k-" + ("D" * 24)
+        host_val = "/h" + "ome/dave/file"
+        pan_val = "4111" + (" 1111" * 3)
+        for bad_val, expected in (
+            (secret_val, "secret_pattern_detected"),
+            (host_val, "host_path_leak"),
+            (pan_val, "payment_card_pan_forbidden"),
+        ):
+            with self.assertRaisesRegex(ValueError, expected):
+                render_source_pin_audit_markdown(dict(report, findings=[bad_val]))
 
 
 if __name__ == "__main__":

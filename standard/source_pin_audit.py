@@ -341,3 +341,95 @@ def audit_source_pin_records(
         audited_records=audited,
         findings=findings,
     )
+
+
+def _md_cell(value: Any) -> str:
+    if value is None:
+        return "-"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (list, tuple)):
+        text = ", ".join(_md_cell(item) for item in value)
+        return text if text else "-"
+    text = str(value).replace("\r", " ").replace("\n", " ").replace("|", r"\|").strip()
+    return text if text else "-"
+
+
+def render_source_pin_audit_markdown(report: Mapping[str, Any]) -> str:
+    """Render a source-pin audit report as deterministic read-only Markdown."""
+    if not isinstance(report, Mapping) or report.get("schema") != SOURCE_PIN_AUDIT_SCHEMA:
+        raise ValueError("invalid_source_pin_audit_schema")
+    scan_findings: list[str] = []
+    _scan_payload(report, scan_findings)
+    if scan_findings:
+        raise ValueError(",".join(scan_findings))
+
+    counts = report.get("counts") if isinstance(report.get("counts"), Mapping) else {}
+    lines = [
+        "# Source-Pin Audit",
+        "",
+        f"- `report_digest`: `{_md_cell(report.get('report_digest'))}`",
+        f"- `status`: `{_md_cell(report.get('status'))}` | `valid`: `{_md_cell(report.get('valid'))}`",
+        (
+            f"- `counts`: total_records=`{_md_cell(counts.get('total_records'))}`"
+            f" | unique_criterion_ids=`{_md_cell(counts.get('unique_criterion_ids'))}`"
+            f" | unique_file_refs=`{_md_cell(counts.get('unique_file_refs'))}`"
+            f" | ok_at_merge=`{_md_cell(counts.get('ok_at_merge'))}`"
+            f" | drift_or_mismatch=`{_md_cell(counts.get('drift_or_mismatch'))}`"
+            f" | hold_invalid_record=`{_md_cell(counts.get('hold_invalid_record'))}`"
+            f" | fixture_checks_total=`{_md_cell(counts.get('fixture_checks_total'))}`"
+            f" | fixture_checks_matched=`{_md_cell(counts.get('fixture_checks_matched'))}`"
+            f" | fixture_checks_mismatched=`{_md_cell(counts.get('fixture_checks_mismatched'))}`"
+            f" | accepted_granted=`{_md_cell(counts.get('accepted_granted'))}`"
+        ),
+        (
+            f"- `authority`: `{_md_cell(report.get('authority'))}`"
+            f" | `grants_execution_authority`: `{_md_cell(report.get('grants_execution_authority'))}`"
+            f" | `promotes_accepted`: `{_md_cell(report.get('promotes_accepted'))}`"
+            f" | `auto_import`: `{_md_cell(report.get('auto_import'))}`"
+            f" | `acceptance_granted`: `{_md_cell(report.get('acceptance_granted'))}`"
+            f" | `production_gate`: `{_md_cell(report.get('production_gate'))}`"
+        ),
+        "",
+        "## Records",
+        "",
+    ]
+    records = report.get("records")
+    if isinstance(records, list) and records:
+        lines.extend(
+            [
+                "| Criterion ID | Ref | Classification | Pin Match | Fixtures (M/T/X) | Acceptance Granted | Findings |",
+                "|---|---|---|---|---|---|---|",
+            ]
+        )
+        for row in records:
+            if not isinstance(row, Mapping):
+                continue
+            lines.append(
+                f"| `{_md_cell(row.get('criterion_id'))}` | `{_md_cell(row.get('ref'))}`"
+                f" | `{_md_cell(row.get('classification'))}`"
+                f" | `{_md_cell(row.get('file_pin_matches'))}`"
+                f" | `{_md_cell(row.get('fixtures_matched'))}/{_md_cell(row.get('fixtures_total'))}/{_md_cell(row.get('fixtures_mismatched'))}`"
+                f" | `{_md_cell(row.get('acceptance_granted'))}`"
+                f" | {_md_cell(row.get('findings') or [])} |"
+            )
+    else:
+        lines.append("_none_")
+
+    lines.extend(["", "## Duplicate Criterion IDs", ""])
+    dups = report.get("duplicate_criterion_ids")
+    if isinstance(dups, list) and dups:
+        for item in dups:
+            lines.append(f"- `{_md_cell(item)}`")
+    else:
+        lines.append("_none_")
+
+    lines.extend(["", "## Findings", ""])
+    report_findings = report.get("findings")
+    if isinstance(report_findings, list) and report_findings:
+        for item in report_findings:
+            lines.append(f"- `{_md_cell(item)}`")
+    else:
+        lines.append("_none_")
+
+    return "\n".join(lines) + "\n"
