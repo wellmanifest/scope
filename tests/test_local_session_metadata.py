@@ -297,6 +297,158 @@ class LocalSessionMetadataTests(unittest.TestCase):
             self.assertEqual(len(res["snapshots"]), 2)
             self.assertEqual(res["production_gate"], "HOLD")
 
+    def test_luhn_valid_allocation_owner_session_id_does_not_false_positive(self) -> None:
+        fake_pan = "4111" + ("-1111" * 3)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            leases_dir = root / ".subactor" / "leases"
+            leases_dir.mkdir(parents=True)
+            _write_lease(
+                leases_dir,
+                "ticket-108--alloc.json",
+                _make_lease(
+                    ticket_id="ticket-108",
+                    worktree_id="ticket-108--alloc",
+                    session="allocation-2026-12-29T11:01:10Z-1358816-09996682",
+                ),
+            )
+            ok_res = self._call(root)
+            self.assertTrue(ok_res["valid"])
+            self.assertEqual(ok_res["status"], "COLLECTED")
+            self.assertEqual(ok_res["findings"], [])
+            self.assertEqual(len(ok_res["snapshots"]), 1)
+
+            _write_lease(
+                leases_dir,
+                "ticket-109--real-pan.json",
+                _make_lease(
+                    ticket_id="ticket-109",
+                    worktree_id="ticket-109--real-pan",
+                    session=fake_pan,
+                ),
+            )
+            bad_res = self._call(root)
+            self.assertFalse(bad_res["valid"])
+            self.assertIn("payment_card_pan_forbidden", bad_res["findings"])
+
+    def test_legacy_worktrees_v5_layout_record_supported_without_leaking_host_paths(self) -> None:
+        fake_home = "/h" + "ome/alice"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            leases_dir = root / ".subactor" / "leases"
+            leases_dir.mkdir(parents=True)
+            _write_lease(
+                leases_dir,
+                "ticket-008--active.json",
+                {
+                    "schema": "wellmanifest.worktrees/v5",
+                    "kind": "layout-record",
+                    "repository": REPO,
+                    "repositoryName": "scope",
+                    "ticket": "ticket-008",
+                    "slug": "active",
+                    "branch": "ticket/008-active",
+                    "pathStyle": "posix",
+                    "primaryCheckout": f"{fake_home}/github/scope",
+                    "worktreesRoot": f"{fake_home}/github/scope/.worktrees",
+                    "worktreePath": f"{fake_home}/github/scope/.worktrees/ticket-008--active",
+                    "leaseRoot": f"{fake_home}/github/scope/.subactor/leases",
+                    "leasePath": f"{fake_home}/github/scope/.subactor/leases/ticket-008--active.json",
+                    "owner": "codex-active",
+                    "createdAt": "2026-12-29T14:52:00.123456+00:00",
+                    "revision": 1,
+                    "fencingToken": 1,
+                    "state": "active",
+                },
+            )
+            _write_lease(
+                leases_dir,
+                "ticket-009--done.json",
+                {
+                    "schema": "wellmanifest.worktrees/v5",
+                    "kind": "layout-record",
+                    "repository": REPO,
+                    "repositoryName": "scope",
+                    "ticket": "ticket-009",
+                    "slug": "done",
+                    "branch": "ticket/009-done",
+                    "pathStyle": "posix",
+                    "primaryCheckout": f"{fake_home}/github/scope",
+                    "worktreesRoot": f"{fake_home}/github/scope/.worktrees",
+                    "worktreePath": f"{fake_home}/github/scope/.worktrees/ticket-009--done",
+                    "leaseRoot": f"{fake_home}/github/scope/.subactor/leases",
+                    "leasePath": f"{fake_home}/github/scope/.subactor/leases/ticket-009--done.json",
+                    "owner": "codex-done",
+                    "createdAt": "2026-12-29T14:50:00+00:00",
+                    "releasedAt": "2026-12-29T14:54:00+00:00",
+                    "revision": 2,
+                    "fencingToken": 2,
+                    "state": "released",
+                },
+            )
+
+            default_res = self._call(root)
+            serialized = json.dumps(default_res)
+            self.assertTrue(default_res["valid"])
+            self.assertEqual(default_res["status"], "COLLECTED")
+            self.assertEqual(default_res["findings"], [])
+            self.assertEqual(default_res["leases_scanned"], 2)
+            self.assertEqual(default_res["leases_skipped"], 1)
+            self.assertNotIn(fake_home, serialized)
+            self.assertEqual(len(default_res["snapshots"]), 1)
+            snap = default_res["snapshots"][0]
+            self.assertEqual(snap["ticket_ref"], "ticket-008")
+            self.assertEqual(snap["state"], "ACTIVE")
+            self.assertTrue(snap["observed_at"].endswith("Z"))
+            self.assertTrue(snap["worktree_ref"].startswith("wt:"))
+
+            evaluated = evaluate_session_continuity(
+                window_start=WS,
+                window_end=WE,
+                as_of=WE,
+                scope_repos=[REPO],
+                snapshots=default_res["snapshots"],
+                incoming_proposals=[{"proposal_id": "p-v5", "repo": REPO, "ticket_ref": "ticket-008", "plan_changed": False}],
+            )
+            self.assertEqual(evaluated["recommendations"][0]["recommendation"], "CONTINUE_EXISTING")
+
+            incl_res = self._call(root, include_released=True, verified_terminal_tickets=["ticket-009"])
+            self.assertTrue(incl_res["valid"])
+            self.assertEqual(len(incl_res["snapshots"]), 2)
+            done_snap = next(s for s in incl_res["snapshots"] if s["ticket_ref"] == "ticket-009")
+            self.assertTrue(done_snap["terminal_release_verified"])
+            self.assertEqual(done_snap["observed_at"], "2026-12-29T14:54:00Z")
+
+    def test_legacy_worktrees_v5_rejects_raw_keys_secrets_pan_and_repo_mismatch(self) -> None:
+        fake_tok = "gh" + "p_" + ("A1b2" * 6)
+        fake_pan = "4111" + (" 1111" * 3)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            leases_dir = root / ".subactor" / "leases"
+            leases_dir.mkdir(parents=True)
+            _write_lease(
+                leases_dir,
+                "ticket-010--bad.json",
+                {
+                    "schema": "wellmanifest.worktrees/v5",
+                    "kind": "layout-record",
+                    "repository": "other/repo",
+                    "ticket": "ticket-010",
+                    "slug": "bad",
+                    "owner": f"bad {fake_tok} {fake_pan}",
+                    "raw_messages": ["forbidden"],
+                    "createdAt": "2026-12-29T14:52:00+00:00",
+                    "revision": 1,
+                    "state": "active",
+                },
+            )
+            res = self._call(root)
+            self.assertFalse(res["valid"])
+            self.assertIn("raw_session_data_forbidden", res["findings"])
+            self.assertIn("secret_pattern_detected", res["findings"])
+            self.assertIn("payment_card_pan_forbidden", res["findings"])
+            self.assertIn("repo_mismatch_in_lease", res["findings"])
+
 
 if __name__ == "__main__":
     unittest.main()

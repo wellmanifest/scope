@@ -22,6 +22,10 @@ from typing import Any
 
 LOCAL_SESSION_METADATA_SCHEMA = "wellmanifest.scope/local-session-metadata-collection/v1"
 LEASE_SCHEMA = "wellmanifest.change-lease/v1"
+LEGACY_V5_LEASE_SCHEMA = "wellmanifest.worktrees/v5"
+_LEGACY_V5_LAYOUT_PATH_KEYS = frozenset(
+    {"primaryCheckout", "worktreesRoot", "worktreePath", "leaseRoot", "leasePath"}
+)
 DEFAULT_CADENCE_SECONDS = 180
 DEFAULT_LOOKBACK_SECONDS = 360
 
@@ -40,7 +44,11 @@ FORBIDDEN_RAW_KEYS = frozenset(
 
 _REPO_SLUG_RE = re.compile(r"^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$")
 _RFC3339_UTC_RE = re.compile(
-    r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,9})?Z$"
+    r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,9})?(?:Z|\+00:00)$"
+)
+_ALLOCATION_SESSION_RE = re.compile(
+    r"^allocation-\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z-\d+-[0-9a-f]{8,16}$",
+    re.ASCII,
 )
 # Dynamically composed so static scanners never flag validator patterns.
 _SECRET_PATTERNS = (
@@ -93,6 +101,16 @@ def _parse_utc(value: Any) -> datetime.datetime | None:
         return None
 
 
+def _normalize_utc(value: Any) -> str | None:
+    dt = _parse_utc(value)
+    if dt is None or dt.tzinfo is None:
+        return None
+    iso = dt.astimezone(datetime.timezone.utc).isoformat()
+    if iso.endswith("+00:00"):
+        return iso[:-6] + "Z"
+    return iso
+
+
 def _add_finding(findings: list[str], code: str) -> None:
     if code not in findings:
         findings.append(code)
@@ -131,7 +149,7 @@ def _scan_payload(value: Any, findings: list[str]) -> None:
     elif isinstance(value, str):
         if _HOST_PATH_RE.search(value):
             _add_finding(findings, "host_path_leak")
-        if _has_luhn_pan(value):
+        if not _ALLOCATION_SESSION_RE.fullmatch(value.strip()) and _has_luhn_pan(value):
             _add_finding(findings, "payment_card_pan_forbidden")
         for pattern in _SECRET_PATTERNS:
             if pattern.search(value):
@@ -321,41 +339,88 @@ def collect_local_session_metadata(
                         _add_finding(findings, "invalid_lease_record")
                         continue
 
-                    if not isinstance(data, Mapping) or data.get("schema") != LEASE_SCHEMA:
+                    if not isinstance(data, Mapping):
                         _add_finding(findings, "invalid_lease_record")
                         continue
 
-                    _scan_payload(data, findings)
+                    schema_val = data.get("schema")
+                    if schema_val == LEASE_SCHEMA:
+                        _scan_payload(data, findings)
 
-                    lease_repo = data.get("repositoryRef")
-                    if lease_repo is not None and (
-                        not isinstance(lease_repo, str) or lease_repo.strip() != norm_repo
+                        lease_repo = data.get("repositoryRef")
+                        if lease_repo is not None and (
+                            not isinstance(lease_repo, str) or lease_repo.strip() != norm_repo
+                        ):
+                            _add_finding(findings, "repo_mismatch_in_lease")
+                            continue
+
+                        raw_phase = data.get("phase")
+                        state = _map_phase(raw_phase)
+                        if state == "FINISHED" and not include_released:
+                            leases_skipped += 1
+                            continue
+
+                        ticket_id = data.get("ticketId")
+                        owner_actor = data.get("ownerActor")
+                        owner_session = data.get("ownerSession")
+                        worktree_id = data.get("worktreeId")
+                        lease_rev = data.get("leaseRevision")
+                        observed_at = _normalize_utc(data.get("heartbeatAt") or data.get("issuedAt"))
+
+                        if (
+                            not _is_nonempty_str(ticket_id)
+                            or not _is_nonempty_str(owner_actor)
+                            or not _is_nonempty_str(owner_session)
+                            or not _is_nonempty_str(worktree_id)
+                            or type(lease_rev) is not int
+                            or lease_rev < 1
+                            or observed_at is None
+                        ):
+                            _add_finding(findings, "invalid_lease_record")
+                            continue
+                    elif (
+                        schema_val == LEGACY_V5_LEASE_SCHEMA
+                        and data.get("kind") == "layout-record"
                     ):
-                        _add_finding(findings, "repo_mismatch_in_lease")
-                        continue
+                        safe_data = {
+                            k: v for k, v in data.items() if k not in _LEGACY_V5_LAYOUT_PATH_KEYS
+                        }
+                        _scan_payload(safe_data, findings)
 
-                    raw_phase = data.get("phase")
-                    state = _map_phase(raw_phase)
-                    if state == "FINISHED" and not include_released:
-                        leases_skipped += 1
-                        continue
+                        lease_repo = data.get("repository")
+                        if lease_repo is not None and (
+                            not isinstance(lease_repo, str) or lease_repo.strip() != norm_repo
+                        ):
+                            _add_finding(findings, "repo_mismatch_in_lease")
+                            continue
 
-                    ticket_id = data.get("ticketId")
-                    owner_actor = data.get("ownerActor")
-                    owner_session = data.get("ownerSession")
-                    worktree_id = data.get("worktreeId")
-                    lease_rev = data.get("leaseRevision")
-                    observed_at = data.get("heartbeatAt") or data.get("issuedAt")
+                        raw_phase = data.get("state")
+                        state = _map_phase(raw_phase)
+                        if state == "FINISHED" and not include_released:
+                            leases_skipped += 1
+                            continue
 
-                    if (
-                        not _is_nonempty_str(ticket_id)
-                        or not _is_nonempty_str(owner_actor)
-                        or not _is_nonempty_str(owner_session)
-                        or not _is_nonempty_str(worktree_id)
-                        or type(lease_rev) is not int
-                        or lease_rev < 1
-                        or _parse_utc(observed_at) is None
-                    ):
+                        ticket_id = data.get("ticket")
+                        slug = data.get("slug")
+                        owner_actor = data.get("owner")
+                        owner_session = owner_actor
+                        lease_rev = data.get("revision")
+                        observed_at = _normalize_utc(
+                            data.get("releasedAt") or data.get("createdAt")
+                        )
+
+                        if (
+                            not _is_nonempty_str(ticket_id)
+                            or not _is_nonempty_str(slug)
+                            or not _is_nonempty_str(owner_actor)
+                            or type(lease_rev) is not int
+                            or lease_rev < 1
+                            or observed_at is None
+                        ):
+                            _add_finding(findings, "invalid_lease_record")
+                            continue
+                        worktree_id = f"{ticket_id.strip()}--{slug.strip()}"
+                    else:
                         _add_finding(findings, "invalid_lease_record")
                         continue
 
