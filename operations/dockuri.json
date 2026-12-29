@@ -428,6 +428,64 @@
       "outputSchema": {
         "type": "string"
       }
+    },
+    {
+      "id": "qualify_independent_criterion_acceptance",
+      "name": "qualify_independent_criterion_acceptance",
+      "uri": "proc://wellmanifest-scope/qualify-independent-criterion-acceptance/v1",
+      "desc": "Qualify candidate criteria for independent acceptance by distinguishing PR code reviews, unreviewed/self-merged items, and full criterion+digest independent verifier records without fabricating or granting acceptance.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/independent_acceptance_qualifier.py:qualify_independent_criterion_acceptance",
+      "tags": ["scope", "independent-acceptance", "criterion-readback", "atlas-r660"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["candidates"],
+        "properties": {
+          "candidates": {"type": "array", "items": {"type": "object"}},
+          "require_fixture_confirmation": {"type": "boolean"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "status",
+          "counts",
+          "results",
+          "findings",
+          "report_digest",
+          "authority",
+          "grants_execution_authority",
+          "fabricates_acceptance",
+          "code_review_grants_acceptance",
+          "self_merge_grants_acceptance",
+          "auto_import",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {
+            "const": "wellmanifest.scope/independent-criterion-acceptance-qualification/v1"
+          },
+          "valid": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["QUALIFIED", "HOLD"]},
+          "counts": {"type": "object"},
+          "results": {"type": "array", "items": {"type": "object"}},
+          "findings": {"type": "array", "items": {"type": "string"}},
+          "report_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "authority": {"const": "advisory_only"},
+          "grants_execution_authority": {"const": false},
+          "fabricates_acceptance": {"const": false},
+          "code_review_grants_acceptance": {"const": false},
+          "self_merge_grants_acceptance": {"const": false},
+          "auto_import": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }

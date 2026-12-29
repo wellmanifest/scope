@@ -53,7 +53,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 9)
+        self.assertEqual(len(ops), 10)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -146,6 +146,36 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertEqual(md_op["inputSchema"]["required"], ["report"])
         self.assertIs(md_op["inputSchema"]["additionalProperties"], False)
         self.assertEqual(md_op["outputSchema"], {"type": "string"})
+
+        qual = by_id["qualify_independent_criterion_acceptance"]
+        self.assertEqual(
+            qual["uri"],
+            "proc://wellmanifest-scope/qualify-independent-criterion-acceptance/v1",
+        )
+        self.assertEqual(
+            qual["runtimeRef"],
+            "standard/independent_acceptance_qualifier.py:qualify_independent_criterion_acceptance",
+        )
+        self.assertEqual(qual["effects"], ["pure"])
+        self.assertIn("independent-acceptance", qual["tags"])
+        self.assertIn("atlas-r660", qual["tags"])
+        q_props = qual["outputSchema"]["properties"]
+        self.assertEqual(
+            q_props["schema"],
+            {
+                "const": (
+                    "wellmanifest.scope/independent-criterion-acceptance-qualification/v1"
+                )
+            },
+        )
+        self.assertEqual(q_props["authority"], {"const": "advisory_only"})
+        self.assertEqual(q_props["grants_execution_authority"], {"const": False})
+        self.assertEqual(q_props["fabricates_acceptance"], {"const": False})
+        self.assertEqual(q_props["code_review_grants_acceptance"], {"const": False})
+        self.assertEqual(q_props["self_merge_grants_acceptance"], {"const": False})
+        self.assertEqual(q_props["auto_import"], {"const": False})
+        self.assertEqual(q_props["acceptance_granted"], {"const": False})
+        self.assertEqual(q_props["production_gate"], {"const": "HOLD"})
 
     def test_runtime_refs_resolve_to_callables(self) -> None:
         manifest = _load_strict(MANIFEST_PATH)
@@ -375,6 +405,88 @@ class ScopeDockuriManifestTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             render_fn({"schema": "invalid"})
+
+    def test_qualify_independent_criterion_acceptance_manifest_smoke(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        entry = next(
+            op
+            for op in manifest["operations"]
+            if op["id"] == "qualify_independent_criterion_acceptance"
+        )
+        rel_path, symbol = entry["runtimeRef"].split(":", 1)
+        fn = getattr(_load_module_from_path(rel_path), symbol)
+
+        h1 = "a" * 64
+        h2 = "b" * 64
+        h3 = "c" * 64
+        res = fn(
+            [
+                {
+                    "criterion_id": "org/repo/item-1#primary:aaaaaaaaaaaaaaaa",
+                    "version": 1,
+                    "criterion_sha256": h1,
+                    "file_sha256": h2,
+                    "current_sha256": h2,
+                    "scope": "scope://org/repo",
+                    "fixtures": {
+                        "fixture.json": {"expected": h3, "observed": h3, "match": True}
+                    },
+                    "fixtures_confirmed": True,
+                    "original_review": {
+                        "review_state": "APPROVED",
+                        "review_head_match": True,
+                        "distinct_accounts": True,
+                        "full_criterion_id_in_review": False,
+                        "full_text_digest_in_review": False,
+                    },
+                },
+                {
+                    "criterion_id": "org/repo/item-2#primary:bbbbbbbbbbbbbbbb",
+                    "version": 1,
+                    "criterion_sha256": h2,
+                    "file_sha256": h1,
+                    "current_sha256": h1,
+                    "scope": "scope://org/repo",
+                    "self_merged": True,
+                },
+                {
+                    "criterion_id": "org/repo/item-3#primary:cccccccccccccccc",
+                    "version": 1,
+                    "criterion_sha256": h3,
+                    "file_sha256": h2,
+                    "current_sha256": h2,
+                    "scope": "scope://org/repo",
+                    "author_actor": "agent:author",
+                    "independent_decision": {
+                        "reviewer_actor": "human:verifier",
+                        "decided_at": "2026-12-29T15:00:00Z",
+                        "outcome": "ACCEPT_CANDIDATE",
+                        "criterion_id": "org/repo/item-3#primary:cccccccccccccccc",
+                        "version": 1,
+                        "criterion_sha256": h3,
+                        "evidence_sha256": h2,
+                        "scope": "scope://org/repo",
+                        "decision_ref": "decision://verifier/dec-001",
+                    },
+                },
+            ]
+        )
+
+        self.assertEqual(set(res.keys()), set(entry["outputSchema"]["required"]))
+        self.assertTrue(res["valid"])
+        self.assertEqual(res["status"], "QUALIFIED")
+        self.assertEqual(res["counts"]["code_review_only"], 1)
+        self.assertEqual(res["counts"]["unknown_unreviewed_or_self_merged"], 1)
+        self.assertEqual(res["counts"]["qualified_independent_decision"], 1)
+        self.assertEqual(res["counts"]["accepted_granted"], 0)
+        self.assertEqual(res["authority"], "advisory_only")
+        self.assertIs(res["grants_execution_authority"], False)
+        self.assertIs(res["fabricates_acceptance"], False)
+        self.assertIs(res["code_review_grants_acceptance"], False)
+        self.assertIs(res["self_merge_grants_acceptance"], False)
+        self.assertIs(res["auto_import"], False)
+        self.assertIs(res["acceptance_granted"], False)
+        self.assertEqual(res["production_gate"], "HOLD")
 
 
 if __name__ == "__main__":
