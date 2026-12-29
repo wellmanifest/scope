@@ -98,6 +98,26 @@ def _add_finding(findings: list[str], code: str) -> None:
         findings.append(code)
 
 
+def _passes_luhn(digits: str) -> bool:
+    total = 0
+    for idx, ch in enumerate(reversed(digits)):
+        val = int(ch)
+        if idx % 2 == 1:
+            val *= 2
+            if val > 9:
+                val -= 9
+        total += val
+    return total % 10 == 0
+
+
+def _has_luhn_pan(text: str) -> bool:
+    for match in _PAN_RE.finditer(text):
+        digits = "".join(ch for ch in match.group(0) if ch.isdigit())
+        if 13 <= len(digits) <= 19 and _passes_luhn(digits):
+            return True
+    return False
+
+
 def _scan_payload(value: Any, findings: list[str]) -> None:
     if isinstance(value, Mapping):
         for key, child in value.items():
@@ -111,7 +131,7 @@ def _scan_payload(value: Any, findings: list[str]) -> None:
     elif isinstance(value, str):
         if _HOST_PATH_RE.search(value):
             _add_finding(findings, "host_path_leak")
-        if _PAN_RE.search(value):
+        if _has_luhn_pan(value):
             _add_finding(findings, "payment_card_pan_forbidden")
         for pattern in _SECRET_PATTERNS:
             if pattern.search(value):
