@@ -469,3 +469,71 @@ def collect_local_session_metadata(
         snapshots=snapshots,
         findings=findings,
     )
+
+
+def _md_cell(value: Any) -> str:
+    if value is None:
+        return "-"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (list, tuple)):
+        text = ", ".join(_md_cell(item) for item in value)
+    else:
+        text = str(value)
+    text = text.replace("\r", " ").replace("\n", " ").replace("|", r"\|").strip()
+    return text if text else "-"
+
+
+def render_local_session_metadata_markdown(report: Mapping[str, Any]) -> str:
+    """Render a local session metadata collection report as deterministic read-only Markdown."""
+    if not isinstance(report, Mapping) or report.get("schema") != LOCAL_SESSION_METADATA_SCHEMA:
+        raise ValueError("invalid_local_session_metadata_schema")
+    scan_findings: list[str] = []
+    _scan_payload(report, scan_findings)
+    if scan_findings:
+        raise ValueError(",".join(scan_findings))
+
+    lines = [
+        "# Local Session Metadata Collection",
+        "",
+        f"- `collection_digest`: `{_md_cell(report.get('collection_digest'))}`",
+        f"- `status`: `{_md_cell(report.get('status'))}` | `valid`: `{_md_cell(report.get('valid'))}`",
+        f"- `repo`: `{_md_cell(report.get('repo'))}` | `scope_ref`: `{_md_cell(report.get('scope_ref'))}`",
+        f"- `producer_id`: `{_md_cell(report.get('producer_id'))}` | `consent_ref`: `{_md_cell(report.get('consent_ref'))}`",
+        f"- `window`: `{_md_cell(report.get('window_start'))}` .. `{_md_cell(report.get('window_end'))}` (as_of `{_md_cell(report.get('as_of'))}`)",
+        f"- `cadence_seconds`: `{_md_cell(report.get('cadence_seconds'))}` | `lookback_seconds`: `{_md_cell(report.get('lookback_seconds'))}`",
+        f"- `leases_scanned`: `{_md_cell(report.get('leases_scanned'))}` | `leases_skipped`: `{_md_cell(report.get('leases_skipped'))}`",
+        f"- `authority`: `{_md_cell(report.get('authority'))}` | `grants_execution_authority`: `{_md_cell(report.get('grants_execution_authority'))}` | `auto_takeover`: `{_md_cell(report.get('auto_takeover'))}` | `auto_lease_release`: `{_md_cell(report.get('auto_lease_release'))}` | `auto_import`: `{_md_cell(report.get('auto_import'))}` | `acceptance_granted`: `{_md_cell(report.get('acceptance_granted'))}` | `production_gate`: `{_md_cell(report.get('production_gate'))}`",
+        "",
+        "## Snapshots",
+        "",
+    ]
+    snapshots = report.get("snapshots")
+    if isinstance(snapshots, list) and snapshots:
+        lines.extend(
+            [
+                "| Seq | Ticket | State | Observed At | Worktree Ref | Terminal Verified | Evidence Ref |",
+                "|---|---|---|---|---|---|---|",
+            ]
+        )
+        for row in snapshots:
+            if not isinstance(row, Mapping):
+                continue
+            lines.append(
+                f"| `{_md_cell(row.get('sequence'))}` | `{_md_cell(row.get('ticket_ref'))}` | "
+                f"`{_md_cell(row.get('state'))}` | `{_md_cell(row.get('observed_at'))}` | "
+                f"`{_md_cell(row.get('worktree_ref'))}` | `{_md_cell(row.get('terminal_release_verified'))}` | "
+                f"`{_md_cell(row.get('evidence_ref'))}` |"
+            )
+    else:
+        lines.append("_none_")
+
+    lines.extend(["", "## Findings", ""])
+    findings = report.get("findings")
+    if isinstance(findings, list) and findings:
+        for item in findings:
+            lines.append(f"- `{_md_cell(item)}`")
+    else:
+        lines.append("_none_")
+
+    return "\n".join(lines) + "\n"

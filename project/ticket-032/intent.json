@@ -1,0 +1,80 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-032",
+  "summary": "Add render_local_session_metadata_markdown helper and register in operations/dockuri.json",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P2",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-032/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/local_session_metadata.py",
+    "operations/dockuri.json",
+    "tests/test_local_session_metadata.py",
+    "tests/test_dockuri_manifest.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "fb29bc8b830c69bdb1b575763a4dcda558a5dbc6",
+    "targetBranch": "main",
+    "outcome": "Add pure, deterministic, fail-closed render_local_session_metadata_markdown() to standard/local_session_metadata.py, register it as the 11th operation in operations/dockuri.json, and add unit and manifest smoke tests.",
+    "nonGoals": [
+      "Do not alter collect_local_session_metadata() collection semantics or release leases",
+      "No runtime dependency additions"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 10,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Expose a read-only Markdown projection alongside collect_local_session_metadata() reusing _scan_payload() and preserving HOLD / auto_takeover=false / auto_lease_release=false invariants.",
+      "components": [
+        {
+          "name": "local-session-metadata-markdown",
+          "paths": [
+            "standard/local_session_metadata.py",
+            "operations/dockuri.json",
+            "tests/test_local_session_metadata.py",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the ticket branch commit or close the pull request before merge."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "ruff check standard/local_session_metadata.py",
+          "ruff check --ignore E402 tests/test_local_session_metadata.py tests/test_dockuri_manifest.py",
+          "python3 -B -m unittest discover -s tests -q"
+        ],
+        "evidence": "project/ticket-032/README.md"
+      }
+    ]
+  }
+}
