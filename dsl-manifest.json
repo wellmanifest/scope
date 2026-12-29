@@ -62,12 +62,12 @@
     {
       "path": "schemas/scope-export.schema.json",
       "role": "schema",
-      "digest": "sha256:1f33b0f7e77e2180dedd814080123d3eac57a8c52b99d6d348653917ba9892b8"
+      "digest": "sha256:324bd70c6c8591e4d7bf16a51de497d91db7342f1a670716cb0ac6a53375976a"
     },
     {
       "path": "docs/SPEC.md",
       "role": "documentation",
-      "digest": "sha256:257cb55dd8be6797796294674b644381150001b1b74ded93af0bcb053ada294f"
+      "digest": "sha256:dfb434d0388c6d0e4b8c15277def63f36d347e77d032c8bb4c7371ec3528f5f2"
     },
     {
       "path": "docs/ARCHITECTURE.md",
@@ -82,7 +82,7 @@
     {
       "path": "standard/reference.py",
       "role": "parser-contract",
-      "digest": "sha256:816674f5990509b152d9be94c51dfd1dc35561bc0840416a4e69df9d17b287d4"
+      "digest": "sha256:75179a58f08052ddb82a872e43fdba951265fe504f03db14a7b68e349c499d9b"
     },
     {
       "path": "standard/reference.mjs",
