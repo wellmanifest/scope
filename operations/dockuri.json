@@ -722,6 +722,26 @@
       "outputSchema": {
         "type": "string"
       }
+    },
+    {
+      "id": "render_package_documents_report_markdown",
+      "name": "render_package_documents_report_markdown",
+      "uri": "proc://wellmanifest-scope/render-package-documents-report-markdown/v1",
+      "desc": "Render a Scope package documents check report as deterministic read-only Markdown from a standalone module after schema, ok-consistency, HOLD, and secret validation.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/package_documents_markdown.py:render_package_documents_report_markdown",
+      "tags": ["scope", "package-documents", "markdown", "atlas-r666"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["report"],
+        "properties": {
+          "report": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      }
     }
   ]
 }

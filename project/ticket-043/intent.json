@@ -1,0 +1,80 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-043",
+  "summary": "Add standalone package_documents_markdown renderer and 19th DockURI op",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-043/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json",
+    "standard/package_documents_markdown.py",
+    "tests/test_dockuri_manifest.py",
+    "tests/test_package_documents_markdown.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "fed61597ef0a93c99dca4064d5b68ae76bcfe646",
+    "targetBranch": "main",
+    "outcome": "Add standalone render_package_documents_report_markdown() in standard/package_documents_markdown.py reusing return_receipt._md_cell() and _scan_payload() without modifying dsl-manifest.json-pinned standard/package_documents.py, register proc://wellmanifest-scope/render-package-documents-report-markdown/v1 as the 19th pure op in operations/dockuri.json, and add unit and manifest smoke tests.",
+    "nonGoals": [
+      "Modifying dsl-manifest.json, standard/package_documents.py, or foreign worktrees."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Standalone stdlib-only pure Markdown renderer matching render_return_verification_markdown conventions while leaving dsl-manifest.json-pinned standard/package_documents.py untouched.",
+      "components": [
+        {
+          "name": "package-documents-markdown",
+          "paths": [
+            "standard/package_documents_markdown.py",
+            "operations/dockuri.json",
+            "tests/test_package_documents_markdown.py",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Register proc://wellmanifest-scope/render-package-documents-report-markdown/v1."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -q",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-043/README.md"
+      }
+    ]
+  }
+}
