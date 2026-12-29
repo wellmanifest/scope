@@ -1,0 +1,86 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-033",
+  "summary": "Add read-only source-pin audit qualifier for Atlas r6.60",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-033/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/source_pin_audit.py",
+    "tests/test_source_pin_audit.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "fb29bc8b830c69bdb1b575763a4dcda558a5dbc6",
+    "targetBranch": "main",
+    "outcome": "Add read-only audit_source_pin_records in standard/source_pin_audit.py and unit tests in tests/test_source_pin_audit.py for Atlas r6.60 Item #1.",
+    "nonGoals": [
+      "Modifying operations/dockuri.json or tests/test_dockuri_manifest.py (reserved by ticket-032).",
+      "Granting execution, approval, auto-import, or publication authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Stdlib-only fail-closed source-pin audit qualifier disjoint from ticket-032, emitting 14 non-authority HOLD keys.",
+      "components": [
+        {
+          "name": "source-pin-audit",
+          "paths": [
+            "standard/source_pin_audit.py",
+            "tests/test_source_pin_audit.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Expose standard/source_pin_audit.py:audit_source_pin_records."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_source_pin_audit.py' -v"
+        ],
+        "evidence": "All source-pin classification, drift, duplicate, fixture, security, and determinism tests pass."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "ruff check standard/source_pin_audit.py tests/test_source_pin_audit.py",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -q",
+          "wellman check",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "Zero ruff errors, full unit suite passes, wellman 0 errors, and GOV-PASS."
+      }
+    ]
+  }
+}
