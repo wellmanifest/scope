@@ -392,3 +392,65 @@ def qualify_independent_criterion_acceptance(
         )
 
     return _build_response(valid=not has_hold, results=results, findings=findings)
+
+
+def _md_cell(value: Any) -> str:
+    if value is None:
+        return "-"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (list, tuple)):
+        text = ", ".join(_md_cell(item) for item in value)
+        return text if text else "-"
+    text = str(value).replace("\r", " ").replace("\n", " ").replace("|", r"\|").strip()
+    return text if text else "-"
+
+
+def render_independent_criterion_acceptance_markdown(report: Mapping[str, Any]) -> str:
+    """Render an independent criterion acceptance report as deterministic Markdown."""
+    if not isinstance(report, Mapping) or report.get("schema") != INDEPENDENT_ACCEPTANCE_QUALIFIER_SCHEMA:
+        raise ValueError("invalid_independent_acceptance_schema")
+    scan_findings: list[str] = []
+    _scan_payload(report, scan_findings)
+    if scan_findings:
+        raise ValueError(",".join(scan_findings))
+
+    counts = report.get("counts") if isinstance(report.get("counts"), Mapping) else {}
+    lines = [
+        "# Independent Criterion Acceptance Qualification",
+        "",
+        f"- `report_digest`: `{_md_cell(report.get('report_digest'))}`",
+        f"- `status`: `{_md_cell(report.get('status'))}` | `valid`: `{_md_cell(report.get('valid'))}`",
+        f"- `counts`: total=`{_md_cell(counts.get('total'))}` | qualified=`{_md_cell(counts.get('qualified_independent_decision'))}` | code_review_only=`{_md_cell(counts.get('code_review_only'))}` | unknown=`{_md_cell(counts.get('unknown_unreviewed_or_self_merged'))}` | hold=`{_md_cell(counts.get('hold_evidence_or_pin_mismatch'))}` | accepted_granted=`{_md_cell(counts.get('accepted_granted'))}`",
+        f"- `authority`: `{_md_cell(report.get('authority'))}` | `grants_execution_authority`: `{_md_cell(report.get('grants_execution_authority'))}` | `fabricates_acceptance`: `{_md_cell(report.get('fabricates_acceptance'))}` | `code_review_grants_acceptance`: `{_md_cell(report.get('code_review_grants_acceptance'))}` | `self_merge_grants_acceptance`: `{_md_cell(report.get('self_merge_grants_acceptance'))}` | `auto_import`: `{_md_cell(report.get('auto_import'))}` | `acceptance_granted`: `{_md_cell(report.get('acceptance_granted'))}` | `production_gate`: `{_md_cell(report.get('production_gate'))}`",
+        "",
+        "## Candidates",
+        "",
+    ]
+    results = report.get("results")
+    if isinstance(results, list) and results:
+        lines.extend(
+            [
+                "| Criterion ID | Classification | Acceptance Granted | Findings |",
+                "|---|---|---|---|",
+            ]
+        )
+        for row in results:
+            if not isinstance(row, Mapping):
+                continue
+            lines.append(
+                f"| `{_md_cell(row.get('criterion_id'))}` | `{_md_cell(row.get('classification'))}` | "
+                f"`{_md_cell(row.get('acceptance_granted'))}` | {_md_cell(row.get('findings') or [])} |"
+            )
+    else:
+        lines.append("_none_")
+
+    lines.extend(["", "## Findings", ""])
+    findings = report.get("findings")
+    if isinstance(findings, list) and findings:
+        for item in findings:
+            lines.append(f"- `{_md_cell(item)}`")
+    else:
+        lines.append("_none_")
+
+    return "\n".join(lines) + "\n"
