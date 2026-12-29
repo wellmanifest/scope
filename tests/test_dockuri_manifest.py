@@ -53,7 +53,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 21)
+        self.assertEqual(len(ops), 22)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -724,7 +724,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertEqual(set(positive.keys()), set(entry["outputSchema"]["required"]))
         self.assertTrue(positive["valid"])
         self.assertEqual(positive["status"], "QUALIFIED")
-        self.assertEqual(positive["counts"]["source_operations"], 21)
+        self.assertEqual(positive["counts"]["source_operations"], 22)
         self.assertEqual(positive["counts"]["missing_uris"], 0)
         self.assertEqual(positive["counts"]["duplicate_uris"], 0)
         self.assertEqual(positive["authority"], "advisory_only")
@@ -980,6 +980,43 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIn("- `audience`: `owner`", rendered)
         self.assertIn("`production_gate`: `HOLD`", rendered)
         self.assertEqual(rendered, render_fn(receipt))
+
+        with self.assertRaises(ValueError):
+            render_fn({"schema": "invalid"})
+
+    def test_render_source_diff_markdown_manifest_smoke(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        by_id = {op["id"]: op for op in manifest["operations"]}
+        entry = by_id["render_source_diff_markdown"]
+        rel_path, symbol = entry["runtimeRef"].split(":", 1)
+        mod = _load_module_from_path(rel_path)
+        render_fn = getattr(mod, symbol)
+        diff_doc = {
+            "schema": "wellmanifest.scope/source-diff/v1",
+            "scope": "scope://github.com/org/demo",
+            "audience": "owner",
+            "status": "DIFF_READY",
+            "changed": True,
+            "available_versions": ["base", "local"],
+            "missing_versions": ["incoming"],
+            "incomplete_versions": [],
+            "provenance": {
+                "source_sha256": "a" * 64,
+                "exported_sha256": "a" * 64,
+                "redaction_applied": False,
+            },
+            "diffs": {"base_to_local": "--- base\n+++ local\n", "base_to_incoming": None, "local_to_incoming": None},
+            "authority": False,
+            "auto_import": False,
+            "execution_allowed": False,
+            "production_gate": "HOLD",
+        }
+        rendered = render_fn(diff_doc)
+        self.assertIsInstance(rendered, str)
+        self.assertIn("# Scope 3-Version Source Diff", rendered)
+        self.assertIn("`base_to_local` | `present` | 2", rendered)
+        self.assertIn("`production_gate`: `HOLD`", rendered)
+        self.assertEqual(rendered, render_fn(diff_doc))
 
         with self.assertRaises(ValueError):
             render_fn({"schema": "invalid"})

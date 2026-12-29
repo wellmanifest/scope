@@ -782,6 +782,26 @@
       "outputSchema": {
         "type": "string"
       }
+    },
+    {
+      "id": "render_source_diff_markdown",
+      "name": "render_source_diff_markdown",
+      "uri": "proc://wellmanifest-scope/render-source-diff-markdown/v1",
+      "desc": "Render a Scope 3-version source diff envelope as deterministic read-only Markdown from a standalone module after schema, audience, digest, HOLD, and secret validation.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/source_diff_markdown.py:render_source_diff_markdown",
+      "tags": ["scope", "source-diff", "markdown", "atlas-r666"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["diff_doc"],
+        "properties": {
+          "diff_doc": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      }
     }
   ]
 }
