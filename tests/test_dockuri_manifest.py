@@ -53,7 +53,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 8)
+        self.assertEqual(len(ops), 9)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -65,7 +65,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
             self.assertTrue(op["effects"])
             self.assertTrue(set(op["effects"]).issubset({"pure", "read"}))
             self.assertEqual(op["inputSchema"]["type"], "object")
-            self.assertEqual(op["outputSchema"]["type"], "object")
+            self.assertIn(op["outputSchema"]["type"], {"object", "string"})
 
         by_id = {op["id"]: op for op in ops}
         self.assertIn(
@@ -130,6 +130,22 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertEqual(col_props["auto_import"], {"const": False})
         self.assertEqual(col_props["acceptance_granted"], {"const": False})
         self.assertEqual(col_props["production_gate"], {"const": "HOLD"})
+
+        md_op = by_id["render_session_continuity_markdown"]
+        self.assertEqual(
+            md_op["uri"], "proc://wellmanifest-scope/render-session-continuity-markdown/v1"
+        )
+        self.assertEqual(
+            md_op["runtimeRef"],
+            "standard/session_continuity.py:render_session_continuity_markdown",
+        )
+        self.assertEqual(md_op["effects"], ["pure"])
+        self.assertIn("session-continuity", md_op["tags"])
+        self.assertIn("markdown", md_op["tags"])
+        self.assertIn("atlas-r659", md_op["tags"])
+        self.assertEqual(md_op["inputSchema"]["required"], ["report"])
+        self.assertIs(md_op["inputSchema"]["additionalProperties"], False)
+        self.assertEqual(md_op["outputSchema"], {"type": "string"})
 
     def test_runtime_refs_resolve_to_callables(self) -> None:
         manifest = _load_strict(MANIFEST_PATH)
@@ -302,6 +318,63 @@ class ScopeDockuriManifestTests(unittest.TestCase):
             self.assertIs(result["auto_import"], False)
             self.assertIs(result["acceptance_granted"], False)
             self.assertEqual(result["production_gate"], "HOLD")
+
+    def test_render_session_continuity_markdown_manifest_smoke(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        by_id = {op["id"]: op for op in manifest["operations"]}
+        eval_ref = by_id["evaluate_session_continuity"]["runtimeRef"].split(":", 1)
+        md_ref = by_id["render_session_continuity_markdown"]["runtimeRef"].split(":", 1)
+        evaluate_fn = getattr(_load_module_from_path(eval_ref[0]), eval_ref[1])
+        render_fn = getattr(_load_module_from_path(md_ref[0]), md_ref[1])
+
+        ws = "2026-12-29T13:00:00Z"
+        we = "2026-12-29T13:06:00Z"
+        report = evaluate_fn(
+            window_start=ws,
+            window_end=we,
+            as_of=we,
+            scope_repos=["wellmanifest/scope"],
+            snapshots=[
+                {
+                    "event_id": "evt-md-smoke-001",
+                    "producer_id": "prod-local-01",
+                    "sequence": 1,
+                    "session_ref": "sess-opaque-01",
+                    "actor_ref": "actor-pseudo-01",
+                    "scope_ref": "scope://org/demo",
+                    "repo": "wellmanifest/scope",
+                    "ticket_ref": "ticket-030",
+                    "worktree_ref": "wt-opaque-030",
+                    "state": "ACTIVE",
+                    "observed_at": "2026-12-29T13:04:00Z",
+                    "frame_start": ws,
+                    "frame_end": we,
+                    "source_digest": "a" * 64,
+                    "consent_ref": "consent://operator/session-meta/v1",
+                    "evidence_ref": "uribus:evt-md-smoke-001",
+                    "terminal_release_verified": False,
+                }
+            ],
+            incoming_proposals=[
+                {
+                    "proposal_id": "prop-md-smoke-001",
+                    "repo": "wellmanifest/scope",
+                    "ticket_ref": "ticket-030",
+                    "plan_changed": False,
+                }
+            ],
+        )
+
+        rendered = render_fn(report)
+        self.assertIsInstance(rendered, str)
+        self.assertIn("# Session Continuity Readback", rendered)
+        self.assertIn(report["readback_digest"], rendered)
+        self.assertIn("CONTINUE_EXISTING", rendered)
+        self.assertIn("`production_gate`: `HOLD`", rendered)
+        self.assertEqual(rendered, render_fn(report))
+
+        with self.assertRaises(ValueError):
+            render_fn({"schema": "invalid"})
 
 
 if __name__ == "__main__":
