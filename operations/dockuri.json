@@ -314,6 +314,100 @@
           "production_gate": {"const": "HOLD"}
         }
       }
+    },
+    {
+      "id": "collect_local_session_metadata",
+      "name": "collect_local_session_metadata",
+      "uri": "proc://wellmanifest-scope/collect-local-session-metadata/v1",
+      "desc": "Collect opt-in read-only pseudonymized wellmanifest.change-lease/v1 metadata snapshots compatible with evaluate_session_continuity without reading raw chats, following symlinks, leaking host paths, or granting authority.",
+      "effects": ["read"],
+      "runtimeRef": "standard/local_session_metadata.py:collect_local_session_metadata",
+      "tags": ["scope", "session-continuity", "local-metadata", "atlas-r658"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "repo_root",
+          "repo",
+          "scope_ref",
+          "producer_id",
+          "consent_ref",
+          "window_start",
+          "window_end",
+          "as_of"
+        ],
+        "properties": {
+          "repo_root": {"type": "string"},
+          "repo": {"type": "string"},
+          "scope_ref": {"type": "string"},
+          "producer_id": {"type": "string"},
+          "consent_ref": {"type": "string"},
+          "window_start": {"type": "string"},
+          "window_end": {"type": "string"},
+          "as_of": {"type": "string"},
+          "cadence_seconds": {"type": "integer", "minimum": 1},
+          "lookback_seconds": {"type": "integer", "minimum": 1},
+          "include_released": {"type": "boolean"},
+          "verified_terminal_tickets": {"type": "array", "items": {"type": "string"}},
+          "max_leases": {"type": "integer", "minimum": 1}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "status",
+          "repo",
+          "scope_ref",
+          "producer_id",
+          "consent_ref",
+          "window_start",
+          "window_end",
+          "as_of",
+          "cadence_seconds",
+          "lookback_seconds",
+          "leases_scanned",
+          "leases_skipped",
+          "snapshots",
+          "findings",
+          "collection_digest",
+          "authority",
+          "grants_execution_authority",
+          "auto_takeover",
+          "auto_lease_release",
+          "auto_import",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.scope/local-session-metadata-collection/v1"},
+          "valid": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["COLLECTED", "HOLD"]},
+          "repo": {"type": "string"},
+          "scope_ref": {"type": "string"},
+          "producer_id": {"type": "string"},
+          "consent_ref": {"type": "string"},
+          "window_start": {"type": "string"},
+          "window_end": {"type": "string"},
+          "as_of": {"type": "string"},
+          "cadence_seconds": {"type": "integer"},
+          "lookback_seconds": {"type": "integer"},
+          "leases_scanned": {"type": "integer"},
+          "leases_skipped": {"type": "integer"},
+          "snapshots": {"type": "array", "items": {"type": "object"}},
+          "findings": {"type": "array", "items": {"type": "string"}},
+          "collection_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "authority": {"const": "advisory_only"},
+          "grants_execution_authority": {"const": false},
+          "auto_takeover": {"const": false},
+          "auto_lease_release": {"const": false},
+          "auto_import": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }

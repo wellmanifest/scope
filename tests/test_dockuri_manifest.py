@@ -5,6 +5,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -52,7 +53,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 7)
+        self.assertEqual(len(ops), 8)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -105,6 +106,30 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertEqual(out_props["auto_import"], {"const": False})
         self.assertEqual(out_props["acceptance_granted"], {"const": False})
         self.assertEqual(out_props["production_gate"], {"const": "HOLD"})
+
+        collector = by_id["collect_local_session_metadata"]
+        self.assertEqual(
+            collector["uri"], "proc://wellmanifest-scope/collect-local-session-metadata/v1"
+        )
+        self.assertEqual(
+            collector["runtimeRef"],
+            "standard/local_session_metadata.py:collect_local_session_metadata",
+        )
+        self.assertEqual(collector["effects"], ["read"])
+        self.assertIn("local-metadata", collector["tags"])
+        self.assertIn("atlas-r658", collector["tags"])
+        col_props = collector["outputSchema"]["properties"]
+        self.assertEqual(
+            col_props["schema"],
+            {"const": "wellmanifest.scope/local-session-metadata-collection/v1"},
+        )
+        self.assertEqual(col_props["authority"], {"const": "advisory_only"})
+        self.assertEqual(col_props["grants_execution_authority"], {"const": False})
+        self.assertEqual(col_props["auto_takeover"], {"const": False})
+        self.assertEqual(col_props["auto_lease_release"], {"const": False})
+        self.assertEqual(col_props["auto_import"], {"const": False})
+        self.assertEqual(col_props["acceptance_granted"], {"const": False})
+        self.assertEqual(col_props["production_gate"], {"const": "HOLD"})
 
     def test_runtime_refs_resolve_to_callables(self) -> None:
         manifest = _load_strict(MANIFEST_PATH)
@@ -223,6 +248,60 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertEqual(result["production_gate"], "HOLD")
         self.assertEqual(result["recommendations"][0]["recommendation"], "CONTINUE_EXISTING")
         self.assertTrue(result["readback_digest"].startswith("sha256:"))
+
+    def test_collect_local_session_metadata_manifest_smoke(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        entry = next(
+            op for op in manifest["operations"] if op["id"] == "collect_local_session_metadata"
+        )
+        rel_path, symbol = entry["runtimeRef"].split(":", 1)
+        fn = getattr(_load_module_from_path(rel_path), symbol)
+
+        ws = "2026-12-29T14:50:00Z"
+        we = "2026-12-29T14:56:00Z"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            leases_dir = root / ".subactor" / "leases"
+            leases_dir.mkdir(parents=True)
+            (leases_dir / "ticket-201--smoke.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "wellmanifest.change-lease/v1",
+                        "repositoryRef": "wellmanifest/scope",
+                        "ticketId": "ticket-201",
+                        "worktreeId": "ticket-201--smoke",
+                        "ownerActor": "agent:antigravity",
+                        "ownerSession": "smoke-sess-01",
+                        "phase": "claimed",
+                        "leaseRevision": 1,
+                        "fencingToken": 1,
+                        "issuedAt": ws,
+                        "heartbeatAt": "2026-12-29T14:54:00Z",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            result = fn(
+                repo_root=root,
+                repo="wellmanifest/scope",
+                scope_ref="scope://org/demo",
+                producer_id="prod-smoke-01",
+                consent_ref="consent://operator/session-meta/v1",
+                window_start=ws,
+                window_end=we,
+                as_of=we,
+            )
+            self.assertTrue(result["valid"])
+            self.assertEqual(result["status"], "COLLECTED")
+            self.assertEqual(set(result.keys()), set(entry["outputSchema"]["required"]))
+            self.assertNotIn(tmp, json.dumps(result))
+            self.assertEqual(result["authority"], "advisory_only")
+            self.assertIs(result["grants_execution_authority"], False)
+            self.assertIs(result["auto_takeover"], False)
+            self.assertIs(result["auto_lease_release"], False)
+            self.assertIs(result["auto_import"], False)
+            self.assertIs(result["acceptance_granted"], False)
+            self.assertEqual(result["production_gate"], "HOLD")
 
 
 if __name__ == "__main__":
