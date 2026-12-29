@@ -802,6 +802,26 @@
       "outputSchema": {
         "type": "string"
       }
+    },
+    {
+      "id": "render_visibility_policy_markdown",
+      "name": "render_visibility_policy_markdown",
+      "uri": "proc://wellmanifest-scope/render-visibility-policy-markdown/v1",
+      "desc": "Render a Scope visibility policy as deterministic read-only Markdown from a standalone module after schema, audience, and hygiene validation.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/visibility_markdown.py:render_visibility_policy_markdown",
+      "tags": ["scope", "visibility", "markdown", "atlas-r666"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["visibility"],
+        "properties": {
+          "visibility": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      }
     }
   ]
 }
