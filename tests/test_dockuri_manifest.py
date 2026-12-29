@@ -50,7 +50,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 4)
+        self.assertEqual(len(ops), 6)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -69,6 +69,17 @@ class ScopeDockuriManifestTests(unittest.TestCase):
             "owner",
             by_id["export_return_receipt"]["inputSchema"]["properties"]["audience"]["enum"],
         )
+        for op_id, aud_key in (
+            ("build_source_diff", "audience"),
+            ("verify_source_diff", "expected_audience"),
+        ):
+            op = by_id[op_id]
+            self.assertIn("gap-reg-source-diff-006", op["tags"])
+            self.assertIn(
+                "owner",
+                op["inputSchema"]["properties"][aud_key]["enum"],
+            )
+            self.assertTrue(set(op["effects"]).issubset({"pure", "read"}))
 
     def test_runtime_refs_resolve_to_callables(self) -> None:
         manifest = _load_strict(MANIFEST_PATH)

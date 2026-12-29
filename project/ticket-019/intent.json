@@ -1,0 +1,92 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-019",
+  "summary": "Register source diff operations in DockURI catalog manifest",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-019/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json",
+    "tests/test_dockuri_manifest.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "dd8fd8d6894d2f79dee6b2786363bf4a4a0c1769",
+    "targetBranch": "main",
+    "outcome": "Register build_source_diff and verify_source_diff (Atlas r6.49 / GAP-REG-SOURCE-DIFF-006) in operations/dockuri.json as closed pure read-only catalog entries without granting execution or import authority.",
+    "nonGoals": [
+      "Modifying existing standard/ modules, schemas/, VERSION, or dsl-manifest.json.",
+      "Granting execution, auto-import, approval, or publication authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Extend operations/dockuri.json from 4 to 6 operations by adding build_source_diff and verify_source_diff bound to standard/source_diff.py callables, and extend tests/test_dockuri_manifest.py to assert count, tags, owner audience, pure/read effects, and live callable resolution.",
+      "components": [
+        {
+          "name": "dockuri-manifest",
+          "paths": [
+            "operations/dockuri.json",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Register proc://wellmanifest-scope/source-diff/v1 and proc://wellmanifest-scope/verify-source-diff/v1 in operations/dockuri.json."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "pytest -q tests/test_dockuri_manifest.py"
+        ],
+        "evidence": "operations/dockuri.json declares 6 closed read-only/pure operations with owner audience and HOLD invariants."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "pytest -q tests/test_dockuri_manifest.py"
+        ],
+        "evidence": "tests/test_dockuri_manifest.py resolves all 6 runtimeRefs to callables."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "pytest -q tests/",
+          "python3 -m unittest discover -s tests -q",
+          "./project/governance-check.sh"
+        ],
+        "evidence": "79 passed, 181 subtests passed, unittest 79 OK, and GOV-PASS."
+      }
+    ]
+  }
+}
