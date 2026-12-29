@@ -18,6 +18,7 @@ from return_receipt import (
     VERIFICATION_SCHEMA,
     canonical_sha256,
     export_return_receipt,
+    render_return_verification_markdown,
     verify_return_receipt,
 )
 
@@ -340,6 +341,76 @@ class ReturnReceiptTests(unittest.TestCase):
         self.assertEqual(mismatch["status"], "FAIL")
         self.assertFalse(mismatch["valid"])
         self.assertIn("audience_mismatch", mismatch["findings"])
+
+    def test_render_return_verification_markdown_deterministic_and_fail_closed(self) -> None:
+        owner_vis = copy.deepcopy(VISIBILITY)
+        for key in owner_vis["fields"]:
+            owner_vis["fields"][key] = sorted({*owner_vis["fields"][key], "owner"})
+        receipt = export_return_receipt(
+            _payload(),
+            scope=SCOPE,
+            audience="owner",
+            visibility=owner_vis,
+            grant=_grant("owner"),
+            now=NOW,
+        )
+        ok = verify_return_receipt(
+            receipt, visibility=owner_vis, expected_scope=SCOPE, expected_audience="owner",
+        )
+        md = render_return_verification_markdown(ok)
+        self.assertEqual(md, render_return_verification_markdown(ok))
+        self.assertIn("# Scope Return Receipt Verification", md)
+        self.assertIn(ok["receipt_digest"], md)
+        self.assertIn("## Provenance", md)
+        self.assertIn("## Findings", md)
+        self.assertIn("_none_", md)
+        self.assertIn("`production_gate`: `HOLD`", md)
+
+        # Fail/unknown + pipe/newline escaping
+        bad_findings = ["scope_mismatch|pipe\nbreak"]
+        summary_fail = {
+            "status": "FAIL",
+            "scope": SCOPE,
+            "audience": "owner",
+            "source_sha256": "a" * 64,
+            "exported_sha256": "b" * 64,
+            "redaction_applied": True,
+            "findings": bad_findings,
+        }
+        fail_report = {
+            **ok,
+            "status": "FAIL",
+            "valid": False,
+            "source_sha256": "a" * 64,
+            "exported_sha256": "b" * 64,
+            "redaction_applied": True,
+            "findings": tuple(bad_findings),
+            "receipt_digest": canonical_sha256(summary_fail),
+        }
+        fail_md = render_return_verification_markdown(fail_report)
+        self.assertIn(r"scope_mismatch\|pipe break", fail_md)
+
+        # Security scan fail-closed checks
+        for unsafe_val in (
+            "s" + "k-" + ("Z" * 24),
+            "/h" + "ome/alice/secret.txt",
+            "4111" + (" 1111" * 3),
+        ):
+            unsafe_summary = {**summary_fail, "findings": [unsafe_val]}
+            unsafe_report = {
+                **fail_report,
+                "findings": (unsafe_val,),
+                "receipt_digest": canonical_sha256(unsafe_summary),
+            }
+            with self.assertRaises(ValueError):
+                render_return_verification_markdown(unsafe_report)
+
+        with self.assertRaises(ValueError):
+            render_return_verification_markdown({"schema": "wrong/v1"})
+        with self.assertRaises(ValueError):
+            render_return_verification_markdown({**ok, "production_gate": "GO"})
+        with self.assertRaises(ValueError):
+            render_return_verification_markdown({**ok, "receipt_digest": "0" * 64})
 
 
 if __name__ == "__main__":
