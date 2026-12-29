@@ -1,0 +1,128 @@
+{
+  "schema": "wellmanifest.dockuri/manifest/v1",
+  "app": "wellmanifest-scope",
+  "repository": "https://github.com/wellmanifest/scope",
+  "authority": "catalog_only_no_execution_grant",
+  "grants_execution_authority": false,
+  "operations": [
+    {
+      "id": "read_project_scope_revision",
+      "name": "read_project_scope_revision",
+      "uri": "proc://wellmanifest-scope/read-project-scope-revision/v1",
+      "desc": "Validate Scope visibility and audience rules without granting execution or import authority.",
+      "effects": ["read"],
+      "runtimeRef": "standard/reference.py:validate_visibility",
+      "tags": ["scope", "readback", "gap-reg-scope-rev-002"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["visibility"],
+        "properties": {
+          "visibility": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["valid"],
+        "properties": {
+          "valid": {"type": "boolean"},
+          "audience": {"type": "string", "enum": ["client", "contractor", "owner"]}
+        }
+      }
+    },
+    {
+      "id": "criterion_readback",
+      "name": "criterion_readback",
+      "uri": "proc://wellmanifest-scope/criterion-readback/v1",
+      "desc": "Read back a single Scope criterion against bounded observations without mutating state.",
+      "effects": ["read"],
+      "runtimeRef": "standard/criterion_readback.py:readback",
+      "tags": ["scope", "criterion", "readback"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["criterion", "now"],
+        "properties": {
+          "criterion": {"type": "object"},
+          "now": {"type": "string"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["state", "reason"],
+        "properties": {
+          "state": {"type": "string"},
+          "reason": {"type": "string"},
+          "items": {"type": "array", "items": {"type": "object"}}
+        }
+      }
+    },
+    {
+      "id": "export_return_receipt",
+      "name": "export_return_receipt",
+      "uri": "proc://wellmanifest-scope/export-return-receipt/v1",
+      "desc": "Build a visibility-audited, non-authoritative return receipt for client, contractor, or owner audience.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/return_receipt.py:export_return_receipt",
+      "tags": ["scope", "return-receipt", "gap-reg-bundle-007"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reconcile_payload", "scope", "audience", "visibility", "now"],
+        "properties": {
+          "reconcile_payload": {"type": "object"},
+          "scope": {"type": "string"},
+          "audience": {"type": "string", "enum": ["client", "contractor", "owner"]},
+          "visibility": {"type": "object"},
+          "now": {"type": "string"},
+          "source_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+          "redaction_applied": {"type": ["boolean", "null"]}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["schema", "export", "provenance", "authority", "auto_import", "execution_allowed"],
+        "properties": {
+          "schema": {"const": "wellmanifest.scope/return-receipt/v1"},
+          "export": {"type": "object"},
+          "provenance": {"type": "object"},
+          "authority": {"const": false},
+          "auto_import": {"const": false},
+          "execution_allowed": {"const": false},
+          "production_gate": {"type": "string"}
+        }
+      }
+    },
+    {
+      "id": "verify_return_receipt",
+      "name": "verify_return_receipt",
+      "uri": "proc://wellmanifest-scope/verify-return-receipt/v1",
+      "desc": "Verify provenance, visibility, and non-authoritative invariants of a Scope return receipt.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/return_receipt.py:verify_return_receipt",
+      "tags": ["scope", "return-receipt", "verify"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["receipt"],
+        "properties": {
+          "receipt": {"type": "object"},
+          "expected_source_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["schema", "valid", "findings"],
+        "properties": {
+          "schema": {"const": "wellmanifest.scope/return-verification/v1"},
+          "valid": {"type": "boolean"},
+          "findings": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  ]
+}
