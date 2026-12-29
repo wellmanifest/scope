@@ -822,6 +822,26 @@
       "outputSchema": {
         "type": "string"
       }
+    },
+    {
+      "id": "render_scope_export_markdown",
+      "name": "render_scope_export_markdown",
+      "uri": "proc://wellmanifest-scope/render-scope-export-markdown/v1",
+      "desc": "Render a Scope export envelope as deterministic read-only Markdown from a standalone module after hygiene and validate_export checks.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/export_markdown.py:render_scope_export_markdown",
+      "tags": ["scope", "export", "markdown", "atlas-r667"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["export_doc"],
+        "properties": {
+          "export_doc": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      }
     }
   ]
 }

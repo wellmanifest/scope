@@ -53,7 +53,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 23)
+        self.assertEqual(len(ops), 24)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -724,7 +724,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertEqual(set(positive.keys()), set(entry["outputSchema"]["required"]))
         self.assertTrue(positive["valid"])
         self.assertEqual(positive["status"], "QUALIFIED")
-        self.assertEqual(positive["counts"]["source_operations"], 23)
+        self.assertEqual(positive["counts"]["source_operations"], 24)
         self.assertEqual(positive["counts"]["missing_uris"], 0)
         self.assertEqual(positive["counts"]["duplicate_uris"], 0)
         self.assertEqual(positive["authority"], "advisory_only")
@@ -1039,6 +1039,30 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIn("| `internal` | _owner-only_ |", rendered)
         self.assertIn("`production_gate`: `HOLD`", rendered)
         self.assertEqual(rendered, render_fn(policy))
+
+        with self.assertRaises(ValueError):
+            render_fn({"schema": "invalid"})
+
+    def test_render_scope_export_markdown_manifest_smoke(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        by_id = {op["id"]: op for op in manifest["operations"]}
+        entry = by_id["render_scope_export_markdown"]
+        rel_path, symbol = entry["runtimeRef"].split(":", 1)
+        mod = _load_module_from_path(rel_path)
+        render_fn = getattr(mod, symbol)
+        doc = {
+            "schema": "wellmanifest.scope/export/v1",
+            "scope": "scope://github.com/org/demo",
+            "audience": "client",
+            "grant_id": "grant-smoke-001",
+            "data": {"title": "Smoke"},
+        }
+        rendered = render_fn(doc)
+        self.assertIsInstance(rendered, str)
+        self.assertIn("# Scope Export Envelope", rendered)
+        self.assertIn("| `title` | `string` |", rendered)
+        self.assertIn("`production_gate`: `HOLD`", rendered)
+        self.assertEqual(rendered, render_fn(doc))
 
         with self.assertRaises(ValueError):
             render_fn({"schema": "invalid"})
