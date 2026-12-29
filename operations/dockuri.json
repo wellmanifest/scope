@@ -682,6 +682,26 @@
       "outputSchema": {
         "type": "string"
       }
+    },
+    {
+      "id": "render_return_verification_markdown",
+      "name": "render_return_verification_markdown",
+      "uri": "proc://wellmanifest-scope/render-return-verification-markdown/v1",
+      "desc": "Render a Scope return receipt verification report as deterministic read-only Markdown after schema, HOLD, digest, and secret validation.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/return_receipt.py:render_return_verification_markdown",
+      "tags": ["scope", "return-receipt", "markdown", "atlas-r665"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["report"],
+        "properties": {
+          "report": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      }
     }
   ]
 }

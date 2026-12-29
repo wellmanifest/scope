@@ -1,0 +1,80 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-040",
+  "summary": "Add deterministic Markdown renderer and 17th DockURI op for return receipt verification",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-040/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/return_receipt.py",
+    "operations/dockuri.json",
+    "tests/test_return_receipt.py",
+    "tests/test_dockuri_manifest.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "d7c6eeffbd5ed1ffce0ea96c48665880ea4feabf",
+    "targetBranch": "main",
+    "outcome": "Add render_return_verification_markdown() in standard/return_receipt.py with HOLD/digest/security validation and single-pass escaping, register proc://wellmanifest-scope/render-return-verification-markdown/v1 as the 17th pure op in operations/dockuri.json, and add unit and manifest smoke tests.",
+    "nonGoals": [
+      "Modifying export_return_receipt(), verify_return_receipt(), or foreign worktree ticket-039."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Stdlib-only pure Markdown renderer matching render_source_pin_audit_markdown and render_domain_catalog_split_markdown conventions.",
+      "components": [
+        {
+          "name": "return-verification-markdown",
+          "paths": [
+            "standard/return_receipt.py",
+            "operations/dockuri.json",
+            "tests/test_return_receipt.py",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Register proc://wellmanifest-scope/render-return-verification-markdown/v1."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -v",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-040/README.md"
+      }
+    ]
+  }
+}
