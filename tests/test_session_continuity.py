@@ -231,6 +231,66 @@ class SessionContinuityTests(unittest.TestCase):
             self.assertIn(expected, res["findings"])
         _assert_hold(self, res)
 
+    def test_sequence_monotonicity_scoped_per_producer_and_repo(self) -> None:
+        res = evaluate_session_continuity(
+            window_start=WS,
+            window_end=WE,
+            as_of=AS_OF,
+            scope_repos=["wellmanifest/scope", "wellmanifest/urg"],
+            snapshots=[
+                _snap(
+                    event_id="evt-scope-1",
+                    producer_id="agent:antigravity-readback",
+                    repo="wellmanifest/scope",
+                    sequence=1,
+                    ticket_ref="ticket-021",
+                    worktree_ref="wt-scope-021",
+                ),
+                _snap(
+                    event_id="evt-urg-1",
+                    producer_id="agent:antigravity-readback",
+                    repo="wellmanifest/urg",
+                    sequence=1,
+                    ticket_ref="ticket-018",
+                    worktree_ref="wt-urg-018",
+                ),
+            ],
+        )
+        self.assertIs(res["valid"], True)
+        self.assertEqual(res["findings"], [])
+        self.assertEqual(res["covered_repos"], ["wellmanifest/scope", "wellmanifest/urg"])
+        _assert_hold(self, res)
+
+    def test_non_monotonic_sequence_same_producer_and_repo_fails_closed(self) -> None:
+        for second_seq, expected in ((2, "non_monotonic_sequence"), (1, "non_monotonic_sequence"), (0, "invalid_snapshot")):
+            with self.subTest(second_seq=second_seq):
+                res = evaluate_session_continuity(
+                    window_start=WS,
+                    window_end=WE,
+                    as_of=AS_OF,
+                    scope_repos=["wellmanifest/scope"],
+                    snapshots=[
+                        _snap(
+                            event_id="evt-seq-a",
+                            producer_id="agent:antigravity-readback",
+                            repo="wellmanifest/scope",
+                            sequence=2,
+                            ticket_ref="ticket-021",
+                            worktree_ref="wt-scope-021",
+                        ),
+                        _snap(
+                            event_id="evt-seq-b",
+                            producer_id="agent:antigravity-readback",
+                            repo="wellmanifest/scope",
+                            sequence=second_seq,
+                            ticket_ref="ticket-022",
+                            worktree_ref="wt-scope-022",
+                        ),
+                    ],
+                )
+                self.assertIn(expected, res["findings"])
+                _assert_hold(self, res)
+
 
 if __name__ == "__main__":
     unittest.main()
