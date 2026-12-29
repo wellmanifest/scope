@@ -309,6 +309,38 @@ class ReturnReceiptTests(unittest.TestCase):
         self.assertEqual(allowed["status"], "PASS")
         self.assertTrue(allowed["valid"])
 
+    def test_owner_audience_return_receipt_roundtrip_and_isolation(self) -> None:
+        owner_vis = copy.deepcopy(VISIBILITY)
+        for key in owner_vis["fields"]:
+            owner_vis["fields"][key] = sorted({*owner_vis["fields"][key], "owner"})
+        receipt = export_return_receipt(
+            _payload(),
+            scope=SCOPE,
+            audience="owner",
+            visibility=owner_vis,
+            grant=_grant("owner"),
+            now=NOW,
+        )
+        ok = verify_return_receipt(
+            receipt,
+            visibility=owner_vis,
+            expected_scope=SCOPE,
+            expected_audience="owner",
+        )
+        self.assertEqual(ok["status"], "PASS")
+        self.assertTrue(ok["valid"])
+        self._assert_hold(ok)
+
+        mismatch = verify_return_receipt(
+            receipt,
+            visibility=owner_vis,
+            expected_scope=SCOPE,
+            expected_audience="contractor",
+        )
+        self.assertEqual(mismatch["status"], "FAIL")
+        self.assertFalse(mismatch["valid"])
+        self.assertIn("audience_mismatch", mismatch["findings"])
+
 
 if __name__ == "__main__":
     unittest.main()

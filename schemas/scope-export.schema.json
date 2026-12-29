@@ -15,7 +15,8 @@
     "Audience": {
       "enum": [
         "client",
-        "contractor"
+        "contractor",
+        "owner"
       ]
     },
     "Visibility": {

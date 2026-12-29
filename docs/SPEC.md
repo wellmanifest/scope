@@ -126,7 +126,7 @@ An export of a record needs three separate inputs. None of them replaces another
 - A scope URI only selects. An exporter MUST refuse a request that has a URI and no grant.
 - The grant MUST name the same scope, the same audience, the operation `export` and a UTC expiry in the future. A grant for a parent or a child scope does not apply.
 - The exporter MUST verify with the issuer that the grant is genuine and not revoked. The reference implementation compares only the claims.
-- `wellmanifest.scope/visibility/v1` lists the audiences (`client`, `contractor`) of each field name. The name counts at every depth of the record. An empty list means that nobody receives the field. The profile covers its scope and the narrower ones.
+- `wellmanifest.scope/visibility/v1` lists the audiences (`client`, `contractor`, `owner`) of each field name. The name counts at every depth of the record. An empty list means that nobody receives the field. The profile covers its scope and the narrower ones.
 - A field without an entry in the profile MUST stop the export. The exporter MUST NOT guess that it is public.
 - `wellmanifest.scope/export/v1` holds only visible fields and the `grant_id`. It MUST NOT name the fields that were left out, and the profile MUST NOT be sent with a client export.
 

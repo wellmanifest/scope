@@ -132,7 +132,7 @@ SECRET_VALUE_PREFIXES = (
 
 
 # Readers of an export. A field that lists no audience is never exported.
-AUDIENCES = frozenset({"client", "contractor"})
+AUDIENCES = frozenset({"client", "contractor", "owner"})
 FIELD_RE = re.compile(r"[a-z][a-z0-9_]{0,63}")
 GRANT_ID_RE = re.compile(r"[a-zA-Z0-9._:-]{4,128}")
 

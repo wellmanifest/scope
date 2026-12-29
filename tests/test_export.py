@@ -76,6 +76,64 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(0.31, document["data"]["margin"])
         self.assertNotIn("notes", document["data"])
 
+    def test_owner_audience_needs_an_owner_grant_and_isolates_other_audiences(self) -> None:
+        owner_vis = {
+            "schema": "wellmanifest.scope/visibility/v1",
+            "scope": SCOPE,
+            "fields": {
+                "title": ["client", "contractor", "owner"],
+                "internal_cost": ["contractor", "owner"],
+                "audit_notes": ["owner"],
+                "notes": [],
+            },
+        }
+        validate_visibility(owner_vis)
+        record = {
+            "title": "Kitchen",
+            "internal_cost": 6500,
+            "audit_notes": "owner-only review",
+            "notes": "nobody",
+        }
+        for wrong_grant in (GRANT, {**GRANT, "audience": "contractor"}):
+            with self.subTest(wrong_grant=wrong_grant["audience"]):
+                self.assertCode(
+                    "SCOPE-GRANT-001",
+                    export,
+                    record=record,
+                    visibility=owner_vis,
+                    audience="owner",
+                    grant=wrong_grant,
+                )
+        owner_doc = export(
+            record=record,
+            visibility=owner_vis,
+            audience="owner",
+            grant={**GRANT, "audience": "owner"},
+        )
+        self.assertEqual("owner", owner_doc["audience"])
+        self.assertEqual("owner-only review", owner_doc["data"]["audit_notes"])
+        self.assertEqual(6500, owner_doc["data"]["internal_cost"])
+        self.assertNotIn("notes", owner_doc["data"])
+        check_export(owner_doc, owner_vis)
+        for other_aud in ("client", "contractor"):
+            other_doc = export(
+                record=record,
+                visibility=owner_vis,
+                audience=other_aud,
+                grant={**GRANT, "audience": other_aud},
+            )
+            self.assertNotIn("audit_notes", other_doc["data"])
+            self.assertNotIn("owner-only review", json.dumps(other_doc))
+        synthetic_secret = "sk" + "-ant-example"
+        self.assertCode(
+            "SCOPE-SECRET-001",
+            export,
+            record={"title": synthetic_secret},
+            visibility=owner_vis,
+            audience="owner",
+            grant={**GRANT, "audience": "owner"},
+        )
+
     def test_a_scope_uri_alone_gives_nothing(self) -> None:
         for wrong in (None, {}, SCOPE, {"scope": SCOPE}):
             with self.subTest(grant=wrong):
