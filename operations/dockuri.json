@@ -742,6 +742,26 @@
       "outputSchema": {
         "type": "string"
       }
+    },
+    {
+      "id": "render_criterion_readback_markdown",
+      "name": "render_criterion_readback_markdown",
+      "uri": "proc://wellmanifest-scope/render-criterion-readback-markdown/v1",
+      "desc": "Render a Scope criterion_readback envelope as deterministic read-only Markdown from a standalone module after state, HOLD, and secret validation.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/criterion_readback_markdown.py:render_criterion_readback_envelope_markdown",
+      "tags": ["scope", "criterion-readback", "markdown", "atlas-r666"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["envelope"],
+        "properties": {
+          "envelope": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      }
     }
   ]
 }

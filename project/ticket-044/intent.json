@@ -1,0 +1,80 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-044",
+  "summary": "Add standalone criterion_readback_markdown renderer and 20th DockURI op",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-044/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/criterion_readback_markdown.py",
+    "operations/dockuri.json",
+    "tests/test_criterion_readback_markdown.py",
+    "tests/test_dockuri_manifest.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "fb2098fc9c1da4a3e19bd04af903a846132ea1d7",
+    "targetBranch": "main",
+    "outcome": "Add standalone render_criterion_readback_envelope_markdown() in standard/criterion_readback_markdown.py (leaving dsl-manifest.json-pinned standard/criterion_readback.py untouched), register proc://wellmanifest-scope/render-criterion-readback-markdown/v1 as the 20th pure op in operations/dockuri.json, and add unit + manifest smoke tests.",
+    "nonGoals": [
+      "Modifying dsl-manifest.json, standard/criterion_readback.py, or foreign worktrees."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Standalone stdlib-only pure Markdown renderer reusing return_receipt._md_cell and _scan_payload while leaving dsl-manifest.json-pinned files untouched.",
+      "components": [
+        {
+          "name": "criterion-readback-markdown",
+          "paths": [
+            "standard/criterion_readback_markdown.py",
+            "operations/dockuri.json",
+            "tests/test_criterion_readback_markdown.py",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Register proc://wellmanifest-scope/render-criterion-readback-markdown/v1."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -q",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-044/README.md"
+      }
+    ]
+  }
+}
