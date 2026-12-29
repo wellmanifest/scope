@@ -15,6 +15,7 @@ if str(STANDARD_DIR) not in sys.path:
 from independent_acceptance_qualifier import (
     INDEPENDENT_ACCEPTANCE_QUALIFIER_SCHEMA,
     qualify_independent_criterion_acceptance,
+    render_independent_criterion_acceptance_markdown,
 )
 
 H1 = "a" * 64
@@ -198,6 +199,61 @@ class IndependentAcceptanceQualifierTests(unittest.TestCase):
         self.assertFalse(empty["valid"])
         self.assertEqual(empty["status"], "HOLD")
         self.assertIn("empty_or_invalid_candidates", empty["findings"])
+
+    def test_render_independent_acceptance_markdown_deterministic_and_escaped(self) -> None:
+        report = qualify_independent_criterion_acceptance(
+            [
+                _base_candidate(
+                    criterion_id="org/repo/ur-01#primary:aaaaaaaaaaaaaaaa",
+                    original_review={
+                        "review_state": "APPROVED",
+                        "review_head_match": True,
+                        "distinct_accounts": True,
+                    },
+                )
+            ]
+        )
+        report["results"][0]["findings"] = ["note|a\nb"]
+        rendered_a = render_independent_criterion_acceptance_markdown(report)
+        rendered_b = render_independent_criterion_acceptance_markdown(report)
+        self.assertEqual(rendered_a, rendered_b)
+        self.assertIn("# Independent Criterion Acceptance Qualification", rendered_a)
+        self.assertIn(report["report_digest"], rendered_a)
+        self.assertIn("`CODE_REVIEW_ONLY`", rendered_a)
+        self.assertIn("`acceptance_granted`: `false`", rendered_a)
+        self.assertIn("`production_gate`: `HOLD`", rendered_a)
+        self.assertIn(r"note\|a b", rendered_a)
+
+    def test_render_independent_acceptance_markdown_empty_hold_report(self) -> None:
+        empty = qualify_independent_criterion_acceptance([])
+        rendered = render_independent_criterion_acceptance_markdown(empty)
+        self.assertIn("## Candidates\n\n_none_\n", rendered)
+        self.assertIn("- `empty_or_invalid_candidates`", rendered)
+        self.assertIn("`status`: `HOLD`", rendered)
+
+    def test_render_independent_acceptance_markdown_fails_closed(self) -> None:
+        with self.assertRaisesRegex(ValueError, "invalid_independent_acceptance_schema"):
+            render_independent_criterion_acceptance_markdown({"schema": "other/v1"})
+
+        fake_tok = "gh" + "p_" + ("A1b2" * 6)
+        with self.assertRaisesRegex(ValueError, "secret_pattern_detected"):
+            render_independent_criterion_acceptance_markdown(
+                {
+                    "schema": INDEPENDENT_ACCEPTANCE_QUALIFIER_SCHEMA,
+                    "results": [],
+                    "findings": [fake_tok],
+                }
+            )
+
+        fake_home = "/h" + "ome/alice/"
+        with self.assertRaisesRegex(ValueError, "host_path_leak"):
+            render_independent_criterion_acceptance_markdown(
+                {
+                    "schema": INDEPENDENT_ACCEPTANCE_QUALIFIER_SCHEMA,
+                    "results": [],
+                    "findings": [f"{fake_home}notes"],
+                }
+            )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,80 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-034",
+  "summary": "Add render_independent_criterion_acceptance_markdown helper and register in operations/dockuri.json",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P2",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-034/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/independent_acceptance_qualifier.py",
+    "operations/dockuri.json",
+    "tests/test_independent_acceptance_qualifier.py",
+    "tests/test_dockuri_manifest.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "c018d9d5af0e2e4ab77b9e3755efeae17a98a361",
+    "targetBranch": "main",
+    "outcome": "Add pure, deterministic, fail-closed render_independent_criterion_acceptance_markdown() to standard/independent_acceptance_qualifier.py, register it as the 12th operation in operations/dockuri.json, and add unit and manifest smoke tests.",
+    "nonGoals": [
+      "Do not alter qualify_independent_criterion_acceptance() semantics or grant acceptance authority",
+      "No runtime dependency additions"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 10,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Expose a read-only Markdown projection alongside qualify_independent_criterion_acceptance() reusing _scan_payload() and preserving HOLD / acceptance_granted=false invariants.",
+      "components": [
+        {
+          "name": "independent-acceptance-markdown",
+          "paths": [
+            "standard/independent_acceptance_qualifier.py",
+            "operations/dockuri.json",
+            "tests/test_independent_acceptance_qualifier.py",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the ticket branch commit or close the pull request before merge."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "ruff check standard/independent_acceptance_qualifier.py",
+          "ruff check --ignore E402 tests/test_independent_acceptance_qualifier.py tests/test_dockuri_manifest.py",
+          "python3 -B -m unittest discover -s tests -q"
+        ],
+        "evidence": "project/ticket-034/README.md"
+      }
+    ]
+  }
+}

@@ -53,7 +53,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 11)
+        self.assertEqual(len(ops), 12)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -163,6 +163,23 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertEqual(col_md_op["inputSchema"]["required"], ["report"])
         self.assertIs(col_md_op["inputSchema"]["additionalProperties"], False)
         self.assertEqual(col_md_op["outputSchema"], {"type": "string"})
+
+        acc_md_op = by_id["render_independent_criterion_acceptance_markdown"]
+        self.assertEqual(
+            acc_md_op["uri"],
+            "proc://wellmanifest-scope/render-independent-criterion-acceptance-markdown/v1",
+        )
+        self.assertEqual(
+            acc_md_op["runtimeRef"],
+            "standard/independent_acceptance_qualifier.py:render_independent_criterion_acceptance_markdown",
+        )
+        self.assertEqual(acc_md_op["effects"], ["pure"])
+        self.assertIn("independent-acceptance", acc_md_op["tags"])
+        self.assertIn("markdown", acc_md_op["tags"])
+        self.assertIn("atlas-r661", acc_md_op["tags"])
+        self.assertEqual(acc_md_op["inputSchema"]["required"], ["report"])
+        self.assertIs(acc_md_op["inputSchema"]["additionalProperties"], False)
+        self.assertEqual(acc_md_op["outputSchema"], {"type": "string"})
 
         qual = by_id["qualify_independent_criterion_acceptance"]
         self.assertEqual(
@@ -553,6 +570,42 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIn("# Local Session Metadata Collection", rendered)
         self.assertIn(report["collection_digest"], rendered)
         self.assertIn("`ticket-203`", rendered)
+        self.assertIn("`production_gate`: `HOLD`", rendered)
+        self.assertEqual(rendered, render_fn(report))
+
+        with self.assertRaises(ValueError):
+            render_fn({"schema": "invalid"})
+
+    def test_render_independent_acceptance_markdown_manifest_smoke(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        by_id = {op["id"]: op for op in manifest["operations"]}
+        qual_ref = by_id["qualify_independent_criterion_acceptance"]["runtimeRef"].split(":", 1)
+        md_ref = by_id["render_independent_criterion_acceptance_markdown"]["runtimeRef"].split(":", 1)
+        qualify_fn = getattr(_load_module_from_path(qual_ref[0]), qual_ref[1])
+        render_fn = getattr(_load_module_from_path(md_ref[0]), md_ref[1])
+
+        report = qualify_fn(
+            [
+                {
+                    "criterion_id": "org/repo/ur-01#primary:aaaaaaaaaaaaaaaa",
+                    "version": 1,
+                    "criterion_sha256": "a" * 64,
+                    "file_sha256": "b" * 64,
+                    "current_sha256": "b" * 64,
+                    "scope": "scope://org/repo",
+                    "original_review": {
+                        "review_state": "APPROVED",
+                        "review_head_match": True,
+                        "distinct_accounts": True,
+                    },
+                }
+            ]
+        )
+        rendered = render_fn(report)
+        self.assertIsInstance(rendered, str)
+        self.assertIn("# Independent Criterion Acceptance Qualification", rendered)
+        self.assertIn(report["report_digest"], rendered)
+        self.assertIn("`CODE_REVIEW_ONLY`", rendered)
         self.assertIn("`production_gate`: `HOLD`", rendered)
         self.assertEqual(rendered, render_fn(report))
 
