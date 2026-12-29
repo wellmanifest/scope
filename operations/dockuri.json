@@ -35,9 +35,9 @@
       "id": "criterion_readback",
       "name": "criterion_readback",
       "uri": "proc://wellmanifest-scope/criterion-readback/v1",
-      "desc": "Read back a single Scope criterion against bounded observations without mutating state.",
+      "desc": "Fail-closed JSON envelope adapter for Scope criterion readback; validates subject shape and always returns UNKNOWN without trusted in-process readers.",
       "effects": ["read"],
-      "runtimeRef": "standard/criterion_readback.py:readback",
+      "runtimeRef": "standard/criterion_readback.py:readback_envelope",
       "tags": ["scope", "criterion", "readback"],
       "inputSchema": {
         "type": "object",

@@ -1,0 +1,92 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-020",
+  "summary": "Add fail-closed JSON envelope adapter for DockURI criterion_readback",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-020/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/criterion_readback.py",
+    "operations/dockuri.json",
+    "tests/test_dockuri_manifest.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "fb0952562c77faf77b3f4a80f4f2cc687bd1944c",
+    "targetBranch": "main",
+    "outcome": "Close the JSON-invocation gap on operations/dockuri.json criterion_readback by adding an additive fail-closed readback_envelope(criterion, now) adapter that validates RFC3339 UTC now, secret-freedom, and Criterion subject shape while ALWAYS returning UNKNOWN (never VERIFIED/FAILED) without trusted in-process Reader/evaluate callbacks.",
+    "nonGoals": [
+      "Modifying existing readback(criterion, *, reader, evaluate, now) or any existing dataclasses/helpers.",
+      "Modifying dsl-manifest.json or schemas/*.",
+      "Allowing caller JSON to produce VERIFIED, FAILED, closure, or execution authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 20,
+    "budgets": {
+      "maxImplementationFiles": 3,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Append pure fail-closed readback_envelope to standard/criterion_readback.py, repoint criterion_readback.runtimeRef in operations/dockuri.json, and cover positive/negative/trust-boundary cases in tests/test_dockuri_manifest.py.",
+      "components": [
+        {
+          "name": "criterion-readback-envelope",
+          "paths": [
+            "standard/criterion_readback.py"
+          ]
+        },
+        {
+          "name": "dockuri-manifest-binding",
+          "paths": [
+            "operations/dockuri.json",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add readback_envelope(criterion, now) to standard/criterion_readback.py and bind criterion_readback.runtimeRef to it in operations/dockuri.json."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v"
+        ],
+        "evidence": "All existing and new unit tests pass with 0 failures and 0 skipped."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "wellman check",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "0 wellman errors and GOV-PASS."
+      }
+    ]
+  }
+}

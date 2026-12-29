@@ -13,6 +13,8 @@ STANDARD_DIR = ROOT / "standard"
 if str(STANDARD_DIR) not in sys.path:
     sys.path.insert(0, str(STANDARD_DIR))
 
+from hashlib import sha256
+
 from reference import assert_secret_free  # noqa: E402
 
 MANIFEST_PATH = ROOT / "operations" / "dockuri.json"
@@ -89,6 +91,56 @@ class ScopeDockuriManifestTests(unittest.TestCase):
             module = _load_module_from_path(rel_path)
             target = getattr(module, symbol, None)
             self.assertTrue(callable(target), f"{op['runtimeRef']} is not callable")
+
+    def test_criterion_readback_envelope_is_json_invocable_and_never_verifies_caller_json(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        entry = next(op for op in manifest["operations"] if op["id"] == "criterion_readback")
+        self.assertEqual(entry["runtimeRef"], "standard/criterion_readback.py:readback_envelope")
+        rel_path, symbol = entry["runtimeRef"].split(":", 1)
+        fn = getattr(_load_module_from_path(rel_path), symbol)
+
+        # Invalid/empty JSON fails closed cleanly without TypeError.
+        invalid = fn({}, "2026-12-29T11:00:00Z")
+        self.assertEqual(invalid, {"state": "UNKNOWN", "reason": "INVALID_INPUT", "items": []})
+        self.assertEqual(set(invalid.keys()), {"state", "reason", "items"})
+
+        # Fully valid synthetic criterion JSON.
+        text_hash = sha256(b"Synthetic criterion text").hexdigest()
+        valid_criterion = {
+            "scope": "scope://github.com/taskinity/python",
+            "criterion_id": f"taskinity/python/example#primary:{text_hash[:16]}",
+            "criterion_sha256": text_hash,
+            "ticket": "PLF-123",
+            "ticket_revision": "revision-7",
+            "stage": "runtime",
+            "policy_sha256": "a" * 64,
+            "profile_sha256": "b" * 64,
+            "artifact_sha256": "c" * 64,
+            "target": "service://github.com/taskinity/python/pilot/web",
+            "pull_request": 32,
+            "head_sha": "1" * 40,
+            "base_sha": "2" * 40,
+            "merge_sha": "3" * 40,
+            "merged_at": "2026-12-24T09:00:00Z",
+            "producers": ["writer", "publisher"],
+            "verifiers": ["validator", "inspector"],
+            "max_age_seconds": 1800,
+        }
+
+        future = fn(valid_criterion, "2026-12-24T08:59:59Z")
+        self.assertEqual(future, {"state": "UNKNOWN", "reason": "FUTURE_PUBLICATION", "items": []})
+
+        # Even valid caller JSON NEVER yields VERIFIED or FAILED without trusted readers.
+        no_reader = fn(valid_criterion, "2026-12-24T09:04:00Z")
+        self.assertEqual(
+            no_reader,
+            {"state": "UNKNOWN", "reason": "UNTRUSTED_CALLER_JSON_NO_READER", "items": []},
+        )
+
+        # Secret literal inside caller JSON fails closed to INVALID_INPUT.
+        with_secret = dict(valid_criterion, note="sk-" + ("z" * 24))
+        secret_res = fn(with_secret, "2026-12-24T09:04:00Z")
+        self.assertEqual(secret_res, {"state": "UNKNOWN", "reason": "INVALID_INPUT", "items": []})
 
 
 if __name__ == "__main__":
