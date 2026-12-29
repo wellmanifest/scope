@@ -53,7 +53,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 10)
+        self.assertEqual(len(ops), 11)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -146,6 +146,23 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertEqual(md_op["inputSchema"]["required"], ["report"])
         self.assertIs(md_op["inputSchema"]["additionalProperties"], False)
         self.assertEqual(md_op["outputSchema"], {"type": "string"})
+
+        col_md_op = by_id["render_local_session_metadata_markdown"]
+        self.assertEqual(
+            col_md_op["uri"],
+            "proc://wellmanifest-scope/render-local-session-metadata-markdown/v1",
+        )
+        self.assertEqual(
+            col_md_op["runtimeRef"],
+            "standard/local_session_metadata.py:render_local_session_metadata_markdown",
+        )
+        self.assertEqual(col_md_op["effects"], ["pure"])
+        self.assertIn("local-metadata", col_md_op["tags"])
+        self.assertIn("markdown", col_md_op["tags"])
+        self.assertIn("atlas-r660", col_md_op["tags"])
+        self.assertEqual(col_md_op["inputSchema"]["required"], ["report"])
+        self.assertIs(col_md_op["inputSchema"]["additionalProperties"], False)
+        self.assertEqual(col_md_op["outputSchema"], {"type": "string"})
 
         qual = by_id["qualify_independent_criterion_acceptance"]
         self.assertEqual(
@@ -487,6 +504,60 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(res["auto_import"], False)
         self.assertIs(res["acceptance_granted"], False)
         self.assertEqual(res["production_gate"], "HOLD")
+
+    def test_render_local_session_metadata_markdown_manifest_smoke(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        by_id = {op["id"]: op for op in manifest["operations"]}
+        col_ref = by_id["collect_local_session_metadata"]["runtimeRef"].split(":", 1)
+        md_ref = by_id["render_local_session_metadata_markdown"]["runtimeRef"].split(":", 1)
+        collect_fn = getattr(_load_module_from_path(col_ref[0]), col_ref[1])
+        render_fn = getattr(_load_module_from_path(md_ref[0]), md_ref[1])
+
+        ws = "2026-12-29T14:50:00Z"
+        we = "2026-12-29T14:56:00Z"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            leases_dir = root / ".subactor" / "leases"
+            leases_dir.mkdir(parents=True)
+            (leases_dir / "ticket-203--smoke.json").write_text(
+                json.dumps(
+                    {
+                        "schema": "wellmanifest.change-lease/v1",
+                        "repositoryRef": "wellmanifest/scope",
+                        "ticketId": "ticket-203",
+                        "worktreeId": "ticket-203--smoke",
+                        "ownerActor": "agent:antigravity",
+                        "ownerSession": "smoke-sess-02",
+                        "phase": "claimed",
+                        "leaseRevision": 1,
+                        "fencingToken": 1,
+                        "issuedAt": ws,
+                        "heartbeatAt": "2026-12-29T14:54:00Z",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            report = collect_fn(
+                repo_root=root,
+                repo="wellmanifest/scope",
+                scope_ref="scope://org/demo",
+                producer_id="prod-md-smoke",
+                consent_ref="consent://operator/session-meta/v1",
+                window_start=ws,
+                window_end=we,
+                as_of=we,
+            )
+
+        rendered = render_fn(report)
+        self.assertIsInstance(rendered, str)
+        self.assertIn("# Local Session Metadata Collection", rendered)
+        self.assertIn(report["collection_digest"], rendered)
+        self.assertIn("`ticket-203`", rendered)
+        self.assertIn("`production_gate`: `HOLD`", rendered)
+        self.assertEqual(rendered, render_fn(report))
+
+        with self.assertRaises(ValueError):
+            render_fn({"schema": "invalid"})
 
 
 if __name__ == "__main__":

@@ -19,6 +19,7 @@ from local_session_metadata import (
     DEFAULT_LOOKBACK_SECONDS,
     LOCAL_SESSION_METADATA_SCHEMA,
     collect_local_session_metadata,
+    render_local_session_metadata_markdown,
 )
 from session_continuity import evaluate_session_continuity
 
@@ -448,6 +449,89 @@ class LocalSessionMetadataTests(unittest.TestCase):
             self.assertIn("secret_pattern_detected", res["findings"])
             self.assertIn("payment_card_pan_forbidden", res["findings"])
             self.assertIn("repo_mismatch_in_lease", res["findings"])
+
+    def test_render_local_session_metadata_markdown_deterministic_and_escaped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            leases_dir = root / ".subactor" / "leases"
+            leases_dir.mkdir(parents=True)
+            _write_lease(
+                leases_dir,
+                "ticket-202--md.json",
+                _make_lease(ticket_id="ticket-202", worktree_id="ticket-202--md"),
+            )
+            report = self._call(root)
+            report["producer_id"] = "prod|line1\nline2"
+            report["findings"] = ["note|a\nb"]
+
+            rendered_a = render_local_session_metadata_markdown(report)
+            rendered_b = render_local_session_metadata_markdown(report)
+            self.assertEqual(rendered_a, rendered_b)
+            self.assertIn("# Local Session Metadata Collection", rendered_a)
+            self.assertIn(report["collection_digest"], rendered_a)
+            self.assertIn("`ticket-202`", rendered_a)
+            self.assertIn("`ACTIVE`", rendered_a)
+            self.assertIn("`production_gate`: `HOLD`", rendered_a)
+            self.assertIn(r"prod\|line1 line2", rendered_a)
+            self.assertIn(r"`note\|a b`", rendered_a)
+
+    def test_render_local_session_metadata_markdown_empty_hold_report(self) -> None:
+        report = {
+            "schema": LOCAL_SESSION_METADATA_SCHEMA,
+            "valid": False,
+            "status": "HOLD",
+            "repo": REPO,
+            "scope_ref": "scope://org/demo",
+            "producer_id": "prod-empty",
+            "consent_ref": "consent://operator/session-meta/v1",
+            "window_start": WS,
+            "window_end": WE,
+            "as_of": WE,
+            "cadence_seconds": DEFAULT_CADENCE_SECONDS,
+            "lookback_seconds": DEFAULT_LOOKBACK_SECONDS,
+            "leases_scanned": 0,
+            "leases_skipped": 0,
+            "snapshots": [],
+            "findings": ["leases_directory_missing"],
+            "collection_digest": "sha256:" + ("0" * 64),
+            "authority": "advisory_only",
+            "grants_execution_authority": False,
+            "auto_takeover": False,
+            "auto_lease_release": False,
+            "auto_import": False,
+            "acceptance_granted": False,
+            "production_gate": "HOLD",
+        }
+        rendered = render_local_session_metadata_markdown(report)
+        self.assertIn("## Snapshots\n\n_none_\n", rendered)
+        self.assertIn("- `leases_directory_missing`", rendered)
+        self.assertIn("`status`: `HOLD`", rendered)
+
+    def test_render_local_session_metadata_markdown_fails_closed(self) -> None:
+        with self.assertRaisesRegex(ValueError, "invalid_local_session_metadata_schema"):
+            render_local_session_metadata_markdown({"schema": "other/v1"})
+
+        fake_tok = "gh" + "p_" + ("A1b2" * 6)
+        with self.assertRaisesRegex(ValueError, "secret_pattern_detected"):
+            render_local_session_metadata_markdown(
+                {
+                    "schema": LOCAL_SESSION_METADATA_SCHEMA,
+                    "producer_id": fake_tok,
+                    "snapshots": [],
+                    "findings": [],
+                }
+            )
+
+        fake_home = "/h" + "ome/alice/"
+        with self.assertRaisesRegex(ValueError, "host_path_leak"):
+            render_local_session_metadata_markdown(
+                {
+                    "schema": LOCAL_SESSION_METADATA_SCHEMA,
+                    "consent_ref": f"{fake_home}notes",
+                    "snapshots": [],
+                    "findings": [],
+                }
+            )
 
 
 if __name__ == "__main__":

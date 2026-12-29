@@ -486,6 +486,26 @@
           "production_gate": {"const": "HOLD"}
         }
       }
+    },
+    {
+      "id": "render_local_session_metadata_markdown",
+      "name": "render_local_session_metadata_markdown",
+      "uri": "proc://wellmanifest-scope/render-local-session-metadata-markdown/v1",
+      "desc": "Render a local session metadata collection report as deterministic read-only Markdown after secret and schema validation without granting authority.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/local_session_metadata.py:render_local_session_metadata_markdown",
+      "tags": ["scope", "session-continuity", "local-metadata", "markdown", "atlas-r660"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["report"],
+        "properties": {
+          "report": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      }
     }
   ]
 }
