@@ -1,0 +1,80 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-041",
+  "summary": "Add deterministic Markdown renderer and 18th DockURI op for source-diff verification",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-041/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/source_diff.py",
+    "operations/dockuri.json",
+    "tests/test_source_diff.py",
+    "tests/test_dockuri_manifest.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "3b4c0a10c70f3643290721db9caef837631e1525",
+    "targetBranch": "main",
+    "outcome": "Add render_source_diff_verification_markdown() in standard/source_diff.py reusing return_receipt._md_cell() and _scan_payload(), register proc://wellmanifest-scope/render-source-diff-verification-markdown/v1 as the 18th pure op in operations/dockuri.json, and add unit and manifest smoke tests.",
+    "nonGoals": [
+      "Modifying build_source_diff(), verify_source_diff(), or foreign worktree ticket-039."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Stdlib-only pure Markdown renderer matching render_return_verification_markdown conventions.",
+      "components": [
+        {
+          "name": "source-diff-verification-markdown",
+          "paths": [
+            "standard/source_diff.py",
+            "operations/dockuri.json",
+            "tests/test_source_diff.py",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Register proc://wellmanifest-scope/render-source-diff-verification-markdown/v1."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -q",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-041/README.md"
+      }
+    ]
+  }
+}

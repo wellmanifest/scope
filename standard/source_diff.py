@@ -24,7 +24,13 @@ from reference import (
     parse_scope,
     validate_visibility,
 )
-from return_receipt import _has_incomplete_snapshot, _is_digest, canonical_sha256
+from return_receipt import (
+    _has_incomplete_snapshot,
+    _is_digest,
+    _md_cell,
+    _scan_payload,
+    canonical_sha256,
+)
 
 SOURCE_DIFF_SCHEMA = "wellmanifest.scope/source-diff/v1"
 SOURCE_DIFF_VERIFICATION_SCHEMA = "wellmanifest.scope/source-diff-verification/v1"
@@ -576,3 +582,75 @@ def verify_source_diff(
         redaction_applied=bundle_redacted if type(bundle_redacted) is bool else None,
         findings=findings,
     )
+
+
+def render_source_diff_verification_markdown(report: Mapping[str, Any]) -> str:
+    """Render a Scope source-diff verification report as deterministic Markdown."""
+    if not isinstance(report, Mapping) or report.get("schema") != SOURCE_DIFF_VERIFICATION_SCHEMA:
+        raise ValueError("invalid_source_diff_verification_schema")
+    if (
+        report.get("authority") is not False
+        or report.get("auto_import") is not False
+        or report.get("execution_allowed") is not False
+        or report.get("acceptance_granted") is not False
+        or report.get("production_gate") != "HOLD"
+    ):
+        raise ValueError("hold_invariants_violated")
+
+    raw_findings = report.get("findings")
+    if isinstance(raw_findings, (str, bytes)) or not isinstance(raw_findings, (list, tuple)):
+        raise ValueError("invalid_source_diff_verification_findings")
+    summary_payload = {
+        "status": report.get("status"),
+        "scope": report.get("scope"),
+        "audience": report.get("audience"),
+        "source_sha256": report.get("source_sha256"),
+        "exported_sha256": report.get("exported_sha256"),
+        "redaction_applied": report.get("redaction_applied"),
+        "findings": list(raw_findings),
+    }
+    if canonical_sha256(summary_payload) != report.get("receipt_digest"):
+        raise ValueError("receipt_digest_mismatch")
+
+    sec_findings: list[str] = []
+    _scan_payload(report, sec_findings)
+    if sec_findings:
+        raise ValueError(",".join(sec_findings))
+
+    lines = [
+        "# Scope Source Diff Verification",
+        "",
+        f"- `receipt_digest`: `{_md_cell(report.get('receipt_digest'))}`",
+        f"- `status`: `{_md_cell(report.get('status'))}` | `valid`: `{_md_cell(report.get('valid'))}`",
+        f"- `scope`: `{_md_cell(report.get('scope'))}` | `audience`: `{_md_cell(report.get('audience'))}`",
+        "",
+        "## Provenance",
+        "",
+        "| Field | Value |",
+        "| --- | --- |",
+        f"| `source_sha256` | `{_md_cell(report.get('source_sha256'))}` |",
+        f"| `exported_sha256` | `{_md_cell(report.get('exported_sha256'))}` |",
+        f"| `redaction_applied` | `{_md_cell(report.get('redaction_applied'))}` |",
+        "",
+        "## Findings",
+        "",
+    ]
+    if raw_findings:
+        for item in raw_findings:
+            lines.append(f"- `{_md_cell(item)}`")
+    else:
+        lines.append("_none_")
+
+    lines.extend(
+        [
+            "",
+            "## Authority Boundaries",
+            "",
+            "- `authority`: `false`",
+            "- `auto_import`: `false`",
+            "- `execution_allowed`: `false`",
+            "- `acceptance_granted`: `false`",
+            "- `production_gate`: `HOLD`",
+        ]
+    )
+    return "\n".join(lines) + "\n"

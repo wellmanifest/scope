@@ -18,6 +18,7 @@ from source_diff import (
     SOURCE_DIFF_SCHEMA,
     SOURCE_DIFF_VERIFICATION_SCHEMA,
     build_source_diff,
+    render_source_diff_verification_markdown,
     verify_source_diff,
 )
 
@@ -456,6 +457,70 @@ class SourceDiffTests(unittest.TestCase):
                 expected_audience="client",
                 require_complete="yes",  # type: ignore[arg-type]
             )
+
+    def test_render_source_diff_verification_markdown_deterministic_and_fail_closed(self) -> None:
+        base = build_source_diff(
+            _versions(),
+            scope=SCOPE,
+            audience="client",
+            visibility=VISIBILITY,
+            grant=_grant("client"),
+            now=NOW,
+        )
+        ok = verify_source_diff(
+            base, visibility=VISIBILITY, expected_scope=SCOPE, expected_audience="client",
+        )
+        md = render_source_diff_verification_markdown(ok)
+        self.assertEqual(md, render_source_diff_verification_markdown(ok))
+        self.assertIn("# Scope Source Diff Verification", md)
+        self.assertIn(ok["receipt_digest"], md)
+        self.assertIn("## Provenance", md)
+        self.assertIn("## Findings", md)
+        self.assertIn("_none_", md)
+        self.assertIn("`production_gate`: `HOLD`", md)
+
+        bad_findings = ["scope_mismatch|pipe\nbreak"]
+        summary_fail = {
+            "status": "FAIL",
+            "scope": SCOPE,
+            "audience": "client",
+            "source_sha256": "a" * 64,
+            "exported_sha256": "b" * 64,
+            "redaction_applied": True,
+            "findings": bad_findings,
+        }
+        fail_report = {
+            **ok,
+            "status": "FAIL",
+            "valid": False,
+            "source_sha256": "a" * 64,
+            "exported_sha256": "b" * 64,
+            "redaction_applied": True,
+            "findings": tuple(bad_findings),
+            "receipt_digest": canonical_sha256(summary_fail),
+        }
+        self.assertIn(r"scope_mismatch\|pipe break", render_source_diff_verification_markdown(fail_report))
+
+        for unsafe_val in (
+            "s" + "k-" + ("Z" * 24),
+            "/h" + "ome/alice/secret.txt",
+            "4111" + (" 1111" * 3),
+        ):
+            unsafe_summary = {**summary_fail, "findings": [unsafe_val]}
+            unsafe_report = {
+                **fail_report,
+                "findings": (unsafe_val,),
+                "receipt_digest": canonical_sha256(unsafe_summary),
+            }
+            with self.assertRaises(ValueError):
+                render_source_diff_verification_markdown(unsafe_report)
+
+        with self.assertRaises(ValueError):
+            render_source_diff_verification_markdown({"schema": "wrong/v1"})
+        with self.assertRaises(ValueError):
+            render_source_diff_verification_markdown({**ok, "production_gate": "GO"})
+        with self.assertRaises(ValueError):
+            render_source_diff_verification_markdown({**ok, "receipt_digest": "0" * 64})
 
 
 if __name__ == "__main__":
