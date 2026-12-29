@@ -842,6 +842,27 @@
       "outputSchema": {
         "type": "string"
       }
+    },
+    {
+      "id": "render_export_check_markdown",
+      "name": "render_export_check_markdown",
+      "uri": "proc://wellmanifest-scope/render-export-check-markdown/v1",
+      "desc": "Verify a Scope export envelope against its visibility policy and render deterministic read-only Markdown after hygiene checks.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/export_check_markdown.py:render_export_check_markdown",
+      "tags": ["scope", "export", "visibility", "markdown", "atlas-r668"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["export_doc", "visibility"],
+        "properties": {
+          "export_doc": {"type": "object"},
+          "visibility": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      }
     }
   ]
 }

@@ -1,0 +1,81 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-049",
+  "summary": "export-check-markdown",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-049/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json",
+    "standard/export_check_markdown.py",
+    "tests/test_dockuri_manifest.py",
+    "tests/test_export_check_markdown.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "2202df9091b771040f4e8f34e0ced821d5282a19",
+    "targetBranch": "main",
+    "outcome": "Add standalone standard/export_check_markdown.py with hygiene-first and check_export guards preserving dsl-manifest.json pins, register 25th DockURI op render_export_check_markdown, and add unit + manifest smoke tests.",
+    "nonGoals": [
+      "No edits to dsl-manifest.json-pinned standard/reference.py",
+      "No execution, import, or acceptance authority granted"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 18,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Standalone stdlib-only pure Markdown renderer preserving dsl-manifest.json pins with hygiene scan before check_export.",
+      "components": [
+        {
+          "name": "scope-export-check-markdown",
+          "paths": [
+            "standard/export_check_markdown.py",
+            "operations/dockuri.json",
+            "tests/test_export_check_markdown.py",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add render_export_check_markdown() and register 25th DockURI op."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -q",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-049/README.md"
+      }
+    ]
+  }
+}
