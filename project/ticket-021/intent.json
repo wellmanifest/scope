@@ -1,0 +1,92 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-021",
+  "summary": "Add read-only signed session continuity and worktree protection evaluator for Atlas r6.57",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-021/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/session_continuity.py",
+    "tests/test_session_continuity.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "4d349389ebdfde4b8196131cb9aa8aeabaa3497e",
+    "targetBranch": "main",
+    "outcome": "Add stdlib-only standard/session_continuity.py and tests/test_session_continuity.py implementing the Atlas r6.57 Priority 5 (SESSION-CONTINUITY-PLAN.md) read-only signed metadata continuity and worktree protection evaluator with zero auto-takeover or auto-release authority.",
+    "nonGoals": [
+      "Modifying operations/dockuri.json, dsl-manifest.json, schemas/*, or existing standard/* modules.",
+      "Installing timers/daemons, scraping raw sessions, or accessing private chat/shell stores.",
+      "Releasing leases, taking over worktrees, or granting execution/import/acceptance authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Keep the evaluator pure stdlib-only and strictly advisory, reusing canonical JSON SHA-256 digests and dynamic leakage scanners without altering any existing module or DockURI catalog.",
+      "components": [
+        {
+          "name": "session-continuity-evaluator",
+          "paths": [
+            "standard/session_continuity.py",
+            "tests/test_session_continuity.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Expose evaluate_session_continuity in standard/session_continuity.py."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests/test_session_continuity.py -v"
+        ],
+        "evidence": "All continuity window, dedup, conflict, staleness, disjoint-ticket, release, and leakage tests pass with HOLD invariants."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "ruff check standard/session_continuity.py tests/test_session_continuity.py",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -q"
+        ],
+        "evidence": "Zero ruff errors and full unittest suite passing with zero skips."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "GOV-PASS (0 errors, 0 warnings)."
+      }
+    ]
+  }
+}
