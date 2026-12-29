@@ -546,7 +546,7 @@ def render_domain_catalog_split_markdown(report: Mapping[str, Any]) -> str:
         (
             f"- `counts`: source_manifests=`{_md_cell(counts.get('source_manifests'))}`"
             f" | source_operations=`{_md_cell(counts.get('source_operations'))}`"
-            f" | groups=`{_md_cell(counts.get('groups'))}`"
+            f" | groups=`{_md_cell(counts.get('domain_groups', counts.get('groups')))}`"
             f" | unique_grouped_uris=`{_md_cell(counts.get('unique_grouped_uris'))}`"
             f" | missing_uris=`{_md_cell(counts.get('missing_uris'))}`"
             f" | duplicate_uris=`{_md_cell(counts.get('duplicate_uris'))}`"

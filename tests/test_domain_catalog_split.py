@@ -236,6 +236,26 @@ class DomainCatalogSplitTests(unittest.TestCase):
         self.assertEqual(permuted["report_digest"], baseline["report_digest"])
         self.assertEqual(permuted["groups"], baseline["groups"])
 
+    def test_markdown_reads_qualified_group_count_and_preserves_fallback(self) -> None:
+        manifest = _make_manifest("alpha-svc", 1)
+        pin = _make_pin(manifest, manifest["operations"][0])
+        report = qualify_bounded_domain_catalog_split([manifest], {"one": [pin]})
+        empty = qualify_bounded_domain_catalog_split([manifest], {})
+        self.assertEqual(report["status"], "QUALIFIED")
+        self.assertEqual(empty["status"], "HOLD")
+        for source, expected in (
+            (report, "1"),
+            (empty, "0"),
+            (dict(report, counts={"domain_groups": 0, "groups": 7}), "0"),
+            (dict(report, counts={"groups": 2}), "2"),
+            (dict(report, counts={}), "-"),
+        ):
+            with self.subTest(counts=source["counts"]):
+                before = copy.deepcopy(source)
+                markdown = render_domain_catalog_split_markdown(source)
+                self.assertIn(f" | groups=`{expected}` |", markdown)
+                self.assertEqual(source, before)
+
     def test_render_markdown_deterministic_escaping_and_fail_closed(self) -> None:
         m = _make_manifest("alpha-svc", 2)
         groups = {"g-alpha": [_make_pin(m, op) for op in m["operations"]]}

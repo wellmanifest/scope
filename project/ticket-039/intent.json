@@ -1,0 +1,83 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-039",
+  "summary": "Render the qualified domain group count in Markdown (PLF-26116)",
+  "workstream": "integration",
+  "classification": {
+    "kind": "BUG",
+    "priority": "P2",
+    "origin": "regression"
+  },
+  "allowedPaths": [
+    "project/ticket-039/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/domain_catalog_split.py",
+    "tests/test_domain_catalog_split.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "d7c6eeffbd5ed1ffce0ea96c48665880ea4feabf",
+    "targetBranch": "main",
+    "outcome": "Render the actual qualified group count including zero. Preserve the existing fallback and missing-value marker.",
+    "nonGoals": [
+      "Change the qualification decision, schemas or grants.",
+      "Alter other metadata, publish, merge or deploy."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 12,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Read domain_groups from the native report. Use groups only when the canonical key is absent.",
+      "components": [
+        {
+          "name": "domain-catalog-split",
+          "paths": [
+            "standard/domain_catalog_split.py",
+            "tests/test_domain_catalog_split.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Drop the standalone patch or revert it through the repository review process."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "python -B -m unittest discover -s tests -p test_domain_catalog_split.py -v"
+        ],
+        "evidence": "Observe native positive and zero counts, fallback and unavailable count."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "python -B -m unittest discover -s tests -v",
+          "wellman check",
+          "./project/governance-check.sh"
+        ],
+        "evidence": "Native decisions and source payloads remain unchanged. Review diagnostics independently."
+      }
+    ]
+  }
+}
