@@ -883,6 +883,26 @@
       "outputSchema": {
         "type": "string"
       }
+    },
+    {
+      "id": "render_service_catalog_markdown",
+      "name": "render_service_catalog_markdown",
+      "uri": "proc://wellmanifest-scope/render-service-catalog-markdown/v1",
+      "desc": "Validate a Scope service catalog and render deterministic read-only Markdown after hygiene checks.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/service_catalog_markdown.py:render_service_catalog_markdown",
+      "tags": ["scope", "service-catalog", "markdown", "atlas-r668"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["catalog"],
+        "properties": {
+          "catalog": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      }
     }
   ]
 }
