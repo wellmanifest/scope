@@ -1,0 +1,81 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-050",
+  "summary": "scope-binding-markdown",
+  "workstream": "integration",
+  "classification": {
+    "kind": "SERVICE",
+    "priority": "P2",
+    "origin": "health"
+  },
+  "allowedPaths": [
+    "project/ticket-050/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json",
+    "standard/scope_binding_markdown.py",
+    "tests/test_dockuri_manifest.py",
+    "tests/test_scope_binding_markdown.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "d37ee932ea9fa821bcdd13df860372c07b3bfa41",
+    "targetBranch": "main",
+    "outcome": "Add standalone standard/scope_binding_markdown.py with hygiene-first and validate_scope_binding guards preserving dsl-manifest.json pins, register 26th DockURI op render_scope_binding_markdown, and add unit + manifest smoke tests.",
+    "nonGoals": [
+      "No edits to dsl-manifest.json-pinned standard/reference.py",
+      "No execution, import, or acceptance authority granted"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 18,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Standalone stdlib-only pure Markdown renderer preserving dsl-manifest.json pins with hygiene scan before validate_scope_binding.",
+      "components": [
+        {
+          "name": "scope-binding-markdown",
+          "paths": [
+            "standard/scope_binding_markdown.py",
+            "operations/dockuri.json",
+            "tests/test_scope_binding_markdown.py",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add render_scope_binding_markdown() and register 26th DockURI op."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -q",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-050/README.md"
+      }
+    ]
+  }
+}

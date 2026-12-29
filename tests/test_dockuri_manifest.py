@@ -53,7 +53,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 25)
+        self.assertEqual(len(ops), 26)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -724,7 +724,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertEqual(set(positive.keys()), set(entry["outputSchema"]["required"]))
         self.assertTrue(positive["valid"])
         self.assertEqual(positive["status"], "QUALIFIED")
-        self.assertEqual(positive["counts"]["source_operations"], 25)
+        self.assertEqual(positive["counts"]["source_operations"], 26)
         self.assertEqual(positive["counts"]["missing_uris"], 0)
         self.assertEqual(positive["counts"]["duplicate_uris"], 0)
         self.assertEqual(positive["authority"], "advisory_only")
@@ -1095,6 +1095,31 @@ class ScopeDockuriManifestTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             render_fn({"schema": "invalid"}, vis)
+
+    def test_render_scope_binding_markdown_manifest_smoke(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        by_id = {op["id"]: op for op in manifest["operations"]}
+        entry = by_id["render_scope_binding_markdown"]
+        rel_path, symbol = entry["runtimeRef"].split(":", 1)
+        mod = _load_module_from_path(rel_path)
+        render_fn = getattr(mod, symbol)
+        scope = "scope://github.com/org/demo"
+        binding = {
+            "schema": "wellmanifest.scope/binding/v1",
+            "scope": scope,
+            "custody": {"scope": scope},
+            "runtime": {"scope": scope, "vm_id": "vm-smoke-01"},
+            "delivery": {"scope": scope, "service_ref": "service://github.com/org/demo/api"},
+        }
+        rendered = render_fn(binding)
+        self.assertIsInstance(rendered, str)
+        self.assertIn("# Scope Binding Record", rendered)
+        self.assertIn("`vm-smoke-01`", rendered)
+        self.assertIn("`production_gate`: `HOLD`", rendered)
+        self.assertEqual(rendered, render_fn(binding))
+
+        with self.assertRaises(ValueError):
+            render_fn({"schema": "invalid"})
 
 
 if __name__ == "__main__":
