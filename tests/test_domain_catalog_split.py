@@ -19,6 +19,7 @@ from domain_catalog_split import (
     HARD_MAX_OPERATIONS_PER_GROUP,
     _canonical_operation_digest,
     qualify_bounded_domain_catalog_split,
+    render_domain_catalog_split_markdown,
 )
 
 
@@ -234,6 +235,47 @@ class DomainCatalogSplitTests(unittest.TestCase):
         permuted = qualify_bounded_domain_catalog_split(shuffled_manifests, shuffled_groups)
         self.assertEqual(permuted["report_digest"], baseline["report_digest"])
         self.assertEqual(permuted["groups"], baseline["groups"])
+
+    def test_render_markdown_deterministic_escaping_and_fail_closed(self) -> None:
+        m = _make_manifest("alpha-svc", 2)
+        groups = {"g-alpha": [_make_pin(m, op) for op in m["operations"]]}
+        report = qualify_bounded_domain_catalog_split([m], groups)
+        md1 = render_domain_catalog_split_markdown(report)
+        md2 = render_domain_catalog_split_markdown(report)
+        self.assertEqual(md1, md2)
+        self.assertIn("# Bounded Domain Catalog Split Qualification", md1)
+        self.assertIn("## Groups", md1)
+        self.assertIn("## Missing URIs", md1)
+        self.assertIn("## Duplicate URIs", md1)
+        self.assertIn("## Findings", md1)
+        self.assertIn(report["report_digest"], md1)
+        self.assertIn("`cap_bypassed`: `false`", md1)
+        self.assertIn("`production_gate`: `HOLD`", md1)
+
+        custom = dict(report)
+        custom["groups"] = [
+            {**report["groups"][0], "group_id": "grp|a\nb"},
+        ]
+        custom["missing_uris"] = ["proc://x|y\nz/v1"]
+        escaped = render_domain_catalog_split_markdown(custom)
+        self.assertIn(r"grp\|a b", escaped)
+        self.assertIn(r"proc://x\|y z/v1", escaped)
+        self.assertNotIn(r"\\|", escaped)
+
+        for bad_schema in ({}, {"schema": "wrong"}):
+            with self.assertRaises(ValueError):
+                render_domain_catalog_split_markdown(bad_schema)
+
+        secret_val = "s" + "k-" + ("F" * 24)
+        host_val = "/h" + "ome/frank/file"
+        pan_val = "4111" + (" 1111" * 3)
+        for bad_val, expected in (
+            (secret_val, "secret_pattern_detected"),
+            (host_val, "host_path_leak"),
+            (pan_val, "payment_card_pan_forbidden"),
+        ):
+            with self.assertRaisesRegex(ValueError, expected):
+                render_domain_catalog_split_markdown(dict(report, findings=[bad_val]))
 
 
 if __name__ == "__main__":
