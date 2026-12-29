@@ -1,0 +1,72 @@
+{
+  "schema": "wellmanifest.urg/criterion-evidence-record/v1alpha1",
+  "task_ref": "wellmanifest/scope/pe-01",
+  "repository": "wellmanifest/scope",
+  "pr_number": 19,
+  "pr_url": "https://github.com/wellmanifest/scope/pull/19",
+  "head_sha": "8b499ca955f5a46abd6f567e510aae995cd596e8",
+  "merge_commit": "e0dc040eff44916156bb7ea462953d3b3acbb7f9",
+  "review_id": "PRR_kwDOWJIMWc8AAAABhfxkaA",
+  "fixture_files": {
+    "standard/return_receipt.py": "8b5167f1ea4cbc7ebce292c42a94ef695b2c230dd719a945fc08239c5419dbef",
+    "standard/criterion_readback.py": "84ea4e243221545b25c5a07ea682adfefb721e6ef8af8ed75b101cfcf5d26647"
+  },
+  "evidence_records": [
+    {
+      "criterion_id": "wellmanifest/scope/pe-01#r64-contract-receipt:0056c31470d99c0f",
+      "criterion_version": 1,
+      "criterion_sha256": "0056c31470d99c0feae5205207881aba9a29bad2c90487a710f140fdf69991f9",
+      "inventory": "development/walidacja/r618/criterion-inventory.json",
+      "source": "github.com/wellmanifest/scope/pull/19@e0dc040eff44916156bb7ea462953d3b3acbb7f9",
+      "observed_at": "2026-12-29T09:36:45Z",
+      "actor": "tom-sapletta-com",
+      "verifier_actor": "app/ifuri-validator-agent",
+      "verification_command": "PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_return_receipt.py' -v",
+      "authority": false,
+      "acceptance_granted": false,
+      "production_gate": "HOLD"
+    },
+    {
+      "criterion_id": "wellmanifest/scope/pe-01#r65-1-persistent-admin:8a95020c358ab8fa",
+      "criterion_version": 1,
+      "criterion_sha256": "8a95020c358ab8faaa500813f18d42850f7007815fa2382d77006612ce339310",
+      "inventory": "development/walidacja/r618/criterion-inventory.json",
+      "source": "github.com/wellmanifest/scope/pull/19@e0dc040eff44916156bb7ea462953d3b3acbb7f9",
+      "observed_at": "2026-12-29T09:36:45Z",
+      "actor": "tom-sapletta-com",
+      "verifier_actor": "app/ifuri-validator-agent",
+      "verification_command": "PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_return_receipt.py' -v",
+      "authority": false,
+      "acceptance_granted": false,
+      "production_gate": "HOLD"
+    },
+    {
+      "criterion_id": "wellmanifest/scope/pe-01#r68-residual:e1e3602d3849bf19",
+      "criterion_version": 1,
+      "criterion_sha256": "e1e3602d3849bf19558b5542a6c281d69f0d849cba9783ba8bee69f97bc2485d",
+      "inventory": "development/walidacja/r618/criterion-inventory.json",
+      "source": "github.com/wellmanifest/scope/pull/17@405d71c8d4556ac9c7d93021ebf9c29b358c5c70",
+      "observed_at": "2026-12-26T23:24:51Z",
+      "actor": "tom-sapletta-com",
+      "verifier_actor": "app/ifuri-validator-agent",
+      "verification_command": "PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_criterion_readback.py' -v",
+      "authority": false,
+      "acceptance_granted": false,
+      "production_gate": "HOLD"
+    },
+    {
+      "criterion_id": "wellmanifest/scope/pe-01#r612-residual:a864de146f3eddf0",
+      "criterion_version": 1,
+      "criterion_sha256": "a864de146f3eddf00e2bf20daf9429810587d8ee68a3773bef3f907374f6f4a3",
+      "inventory": "development/walidacja/r618/criterion-inventory.json",
+      "source": "github.com/wellmanifest/scope/pull/17@405d71c8d4556ac9c7d93021ebf9c29b358c5c70",
+      "observed_at": "2026-12-26T23:24:51Z",
+      "actor": "tom-sapletta-com",
+      "verifier_actor": "app/ifuri-validator-agent",
+      "verification_command": "PYTHONPATH=. python3 -m unittest discover -s tests -p 'test_criterion_readback.py' -v",
+      "authority": false,
+      "acceptance_granted": false,
+      "production_gate": "HOLD"
+    }
+  ]
+}
