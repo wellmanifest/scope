@@ -662,6 +662,26 @@
       "outputSchema": {
         "type": "string"
       }
+    },
+    {
+      "id": "render_domain_catalog_split_markdown",
+      "name": "render_domain_catalog_split_markdown",
+      "uri": "proc://wellmanifest-scope/render-domain-catalog-split-markdown/v1",
+      "desc": "Render a bounded domain catalog split qualification report as deterministic read-only Markdown after secret and schema validation without granting authority.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/domain_catalog_split.py:render_domain_catalog_split_markdown",
+      "tags": ["scope", "catalogue-scale", "domain-catalog-split", "markdown", "atlas-r664"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["report"],
+        "properties": {
+          "report": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      }
     }
   ]
 }

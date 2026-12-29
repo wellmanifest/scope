@@ -1,0 +1,80 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-038",
+  "summary": "Add deterministic Markdown renderer and DockURI op for domain catalog split qualifications",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-038/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/domain_catalog_split.py",
+    "operations/dockuri.json",
+    "tests/test_domain_catalog_split.py",
+    "tests/test_dockuri_manifest.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "4f9ec53c2ac87dbf6d200ab9518fd454c4d08671",
+    "targetBranch": "main",
+    "outcome": "Add single-pass _md_cell() and render_domain_catalog_split_markdown() in standard/domain_catalog_split.py, register it as the 16th read-only op in operations/dockuri.json, and add unit and manifest smoke tests.",
+    "nonGoals": [
+      "Bypassing the 64-op cap or modifying existing catalog split qualification logic."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Stdlib-only pure Markdown renderer reusing _scan_payload() matching render_source_pin_audit_markdown style.",
+      "components": [
+        {
+          "name": "domain-catalog-split-markdown",
+          "paths": [
+            "standard/domain_catalog_split.py",
+            "operations/dockuri.json",
+            "tests/test_domain_catalog_split.py",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Register proc://wellmanifest-scope/render-domain-catalog-split-markdown/v1."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -v",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-038/README.md"
+      }
+    ]
+  }
+}

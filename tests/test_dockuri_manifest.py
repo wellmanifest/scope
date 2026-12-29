@@ -53,7 +53,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 15)
+        self.assertEqual(len(ops), 16)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -724,7 +724,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertEqual(set(positive.keys()), set(entry["outputSchema"]["required"]))
         self.assertTrue(positive["valid"])
         self.assertEqual(positive["status"], "QUALIFIED")
-        self.assertEqual(positive["counts"]["source_operations"], 15)
+        self.assertEqual(positive["counts"]["source_operations"], 16)
         self.assertEqual(positive["counts"]["missing_uris"], 0)
         self.assertEqual(positive["counts"]["duplicate_uris"], 0)
         self.assertEqual(positive["authority"], "advisory_only")
@@ -790,6 +790,27 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIsInstance(rendered, str)
         self.assertIn("# Source-Pin Audit", rendered)
         self.assertIn(report["report_digest"], rendered)
+        self.assertIn("`production_gate`: `HOLD`", rendered)
+        self.assertEqual(rendered, render_fn(report))
+
+        with self.assertRaises(ValueError):
+            render_fn({"schema": "invalid"})
+
+    def test_render_domain_catalog_split_markdown_manifest_smoke(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        by_id = {op["id"]: op for op in manifest["operations"]}
+        split_entry = by_id["qualify_bounded_domain_catalog_split"]
+        render_entry = by_id["render_domain_catalog_split_markdown"]
+        split_path, split_sym = split_entry["runtimeRef"].split(":", 1)
+        render_path, render_sym = render_entry["runtimeRef"].split(":", 1)
+        split_fn = getattr(_load_module_from_path(split_path), split_sym)
+        render_fn = getattr(_load_module_from_path(render_path), render_sym)
+        report = split_fn([manifest], {"scope-catalog": manifest["operations"]})
+        rendered = render_fn(report)
+        self.assertIsInstance(rendered, str)
+        self.assertIn("# Bounded Domain Catalog Split Qualification", rendered)
+        self.assertIn(report["report_digest"], rendered)
+        self.assertIn("`cap_bypassed`: `false`", rendered)
         self.assertIn("`production_gate`: `HOLD`", rendered)
         self.assertEqual(rendered, render_fn(report))
 

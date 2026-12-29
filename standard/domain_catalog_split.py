@@ -511,3 +511,94 @@ def qualify_bounded_domain_catalog_split(
         max_group_operations=max_group_operations,
         max_group_bytes_observed=max_group_bytes_observed,
     )
+
+
+def _md_cell(value: Any) -> str:
+    if value is None:
+        return "-"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (list, tuple)):
+        text = ", ".join(_md_cell(item) for item in value)
+        return text if text else "-"
+    text = str(value).replace("\r", " ").replace("\n", " ").replace("|", r"\|").strip()
+    return text if text else "-"
+
+
+def render_domain_catalog_split_markdown(report: Mapping[str, Any]) -> str:
+    """Render a bounded domain catalog split report as deterministic Markdown."""
+    if (
+        not isinstance(report, Mapping)
+        or report.get("schema") != DOMAIN_CATALOG_SPLIT_SCHEMA
+    ):
+        raise ValueError("invalid_domain_catalog_split_schema")
+    scan_findings: list[str] = []
+    _scan_payload(report, scan_findings)
+    if scan_findings:
+        raise ValueError(",".join(scan_findings))
+
+    counts = report.get("counts") if isinstance(report.get("counts"), Mapping) else {}
+    lines = [
+        "# Bounded Domain Catalog Split Qualification",
+        "",
+        f"- `report_digest`: `{_md_cell(report.get('report_digest'))}`",
+        f"- `status`: `{_md_cell(report.get('status'))}` | `valid`: `{_md_cell(report.get('valid'))}`",
+        (
+            f"- `counts`: source_manifests=`{_md_cell(counts.get('source_manifests'))}`"
+            f" | source_operations=`{_md_cell(counts.get('source_operations'))}`"
+            f" | groups=`{_md_cell(counts.get('groups'))}`"
+            f" | unique_grouped_uris=`{_md_cell(counts.get('unique_grouped_uris'))}`"
+            f" | missing_uris=`{_md_cell(counts.get('missing_uris'))}`"
+            f" | duplicate_uris=`{_md_cell(counts.get('duplicate_uris'))}`"
+            f" | metadata_drifts=`{_md_cell(counts.get('metadata_drifts'))}`"
+            f" | groups_over_cap=`{_md_cell(counts.get('groups_over_cap'))}`"
+            f" | max_group_operations=`{_md_cell(counts.get('max_group_operations'))}`"
+        ),
+        (
+            f"- `authority`: `{_md_cell(report.get('authority'))}`"
+            f" | `grants_execution_authority`: `{_md_cell(report.get('grants_execution_authority'))}`"
+            f" | `cap_bypassed`: `{_md_cell(report.get('cap_bypassed'))}`"
+            f" | `new_resolver_created`: `{_md_cell(report.get('new_resolver_created'))}`"
+            f" | `auto_import`: `{_md_cell(report.get('auto_import'))}`"
+            f" | `acceptance_granted`: `{_md_cell(report.get('acceptance_granted'))}`"
+            f" | `production_gate`: `{_md_cell(report.get('production_gate'))}`"
+        ),
+        "",
+        "## Groups",
+        "",
+    ]
+    groups = report.get("groups")
+    if isinstance(groups, list) and groups:
+        lines.extend(
+            [
+                "| Group ID | Ops | Within Op Cap | Encoded Bytes | Within Byte Cap | Status |",
+                "|---|---|---|---|---|---|",
+            ]
+        )
+        for grp in groups:
+            if not isinstance(grp, Mapping):
+                continue
+            lines.append(
+                f"| `{_md_cell(grp.get('group_id'))}` | `{_md_cell(grp.get('operation_count'))}`"
+                f" | `{_md_cell(grp.get('within_operation_cap'))}`"
+                f" | `{_md_cell(grp.get('encoded_bytes'))}`"
+                f" | `{_md_cell(grp.get('within_byte_cap'))}`"
+                f" | `{_md_cell(grp.get('status'))}` |"
+            )
+    else:
+        lines.append("_none_")
+
+    for heading, key in (
+        ("Missing URIs", "missing_uris"),
+        ("Duplicate URIs", "duplicate_uris"),
+        ("Findings", "findings"),
+    ):
+        lines.extend(["", f"## {heading}", ""])
+        items = report.get(key)
+        if isinstance(items, list) and items:
+            for item in items:
+                lines.append(f"- `{_md_cell(item)}`")
+        else:
+            lines.append("_none_")
+
+    return "\n".join(lines) + "\n"
