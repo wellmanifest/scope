@@ -235,6 +235,85 @@
           "production_gate": {"const": "HOLD"}
         }
       }
+    },
+    {
+      "id": "evaluate_session_continuity",
+      "name": "evaluate_session_continuity",
+      "uri": "proc://wellmanifest-scope/evaluate-session-continuity/v1",
+      "desc": "Evaluate read-only signed opaque session metadata snapshots over overlapping UTC frames without raw chat data, auto-takeover, lease release, or execution authority.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/session_continuity.py:evaluate_session_continuity",
+      "tags": ["scope", "session-continuity", "worktree-protection", "atlas-r657"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["window_start", "window_end", "as_of", "scope_repos", "snapshots"],
+        "properties": {
+          "window_start": {"type": "string"},
+          "window_end": {"type": "string"},
+          "as_of": {"type": "string"},
+          "scope_repos": {"type": "array", "items": {"type": "string"}},
+          "snapshots": {"type": "array", "items": {"type": "object"}},
+          "incoming_proposals": {"type": "array", "items": {"type": "object"}},
+          "cadence_seconds": {"type": "integer", "minimum": 1},
+          "lookback_seconds": {"type": "integer", "minimum": 1},
+          "freshness_seconds": {"type": "integer", "minimum": 1}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "window_start",
+          "window_end",
+          "as_of",
+          "cadence_seconds",
+          "lookback_seconds",
+          "freshness_seconds",
+          "scope_repos",
+          "covered_repos",
+          "accepted_snapshots",
+          "deduplicated_count",
+          "conflicts",
+          "recommendations",
+          "findings",
+          "readback_digest",
+          "authority",
+          "grants_execution_authority",
+          "auto_takeover",
+          "auto_lease_release",
+          "auto_import",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.scope/session-continuity-readback/v1"},
+          "valid": {"type": "boolean"},
+          "window_start": {"type": "string"},
+          "window_end": {"type": "string"},
+          "as_of": {"type": "string"},
+          "cadence_seconds": {"type": "integer"},
+          "lookback_seconds": {"type": "integer"},
+          "freshness_seconds": {"type": "integer"},
+          "scope_repos": {"type": "array", "items": {"type": "string"}},
+          "covered_repos": {"type": "array", "items": {"type": "string"}},
+          "accepted_snapshots": {"type": "array", "items": {"type": "object"}},
+          "deduplicated_count": {"type": "integer"},
+          "conflicts": {"type": "array", "items": {"type": "object"}},
+          "recommendations": {"type": "array", "items": {"type": "object"}},
+          "findings": {"type": "array", "items": {"type": "string"}},
+          "readback_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "authority": {"const": "advisory_only"},
+          "grants_execution_authority": {"const": false},
+          "auto_takeover": {"const": false},
+          "auto_lease_release": {"const": false},
+          "auto_import": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }

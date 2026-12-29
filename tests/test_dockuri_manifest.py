@@ -15,7 +15,7 @@ if str(STANDARD_DIR) not in sys.path:
 
 from hashlib import sha256
 
-from reference import assert_secret_free  # noqa: E402
+from reference import assert_secret_free
 
 MANIFEST_PATH = ROOT / "operations" / "dockuri.json"
 
@@ -52,7 +52,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 6)
+        self.assertEqual(len(ops), 7)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -82,6 +82,29 @@ class ScopeDockuriManifestTests(unittest.TestCase):
                 op["inputSchema"]["properties"][aud_key]["enum"],
             )
             self.assertTrue(set(op["effects"]).issubset({"pure", "read"}))
+
+        continuity = by_id["evaluate_session_continuity"]
+        self.assertEqual(
+            continuity["uri"], "proc://wellmanifest-scope/evaluate-session-continuity/v1"
+        )
+        self.assertEqual(
+            continuity["runtimeRef"],
+            "standard/session_continuity.py:evaluate_session_continuity",
+        )
+        self.assertEqual(continuity["effects"], ["pure"])
+        self.assertIn("session-continuity", continuity["tags"])
+        self.assertIn("atlas-r657", continuity["tags"])
+        out_props = continuity["outputSchema"]["properties"]
+        self.assertEqual(
+            out_props["schema"], {"const": "wellmanifest.scope/session-continuity-readback/v1"}
+        )
+        self.assertEqual(out_props["authority"], {"const": "advisory_only"})
+        self.assertEqual(out_props["grants_execution_authority"], {"const": False})
+        self.assertEqual(out_props["auto_takeover"], {"const": False})
+        self.assertEqual(out_props["auto_lease_release"], {"const": False})
+        self.assertEqual(out_props["auto_import"], {"const": False})
+        self.assertEqual(out_props["acceptance_granted"], {"const": False})
+        self.assertEqual(out_props["production_gate"], {"const": "HOLD"})
 
     def test_runtime_refs_resolve_to_callables(self) -> None:
         manifest = _load_strict(MANIFEST_PATH)
@@ -141,6 +164,65 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         with_secret = dict(valid_criterion, note="sk-" + ("z" * 24))
         secret_res = fn(with_secret, "2026-12-24T09:04:00Z")
         self.assertEqual(secret_res, {"state": "UNKNOWN", "reason": "INVALID_INPUT", "items": []})
+
+    def test_evaluate_session_continuity_manifest_smoke(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        entry = next(
+            op for op in manifest["operations"] if op["id"] == "evaluate_session_continuity"
+        )
+        rel_path, symbol = entry["runtimeRef"].split(":", 1)
+        fn = getattr(_load_module_from_path(rel_path), symbol)
+
+        ws = "2026-12-29T13:00:00Z"
+        we = "2026-12-29T13:06:00Z"
+        result = fn(
+            window_start=ws,
+            window_end=we,
+            as_of=we,
+            scope_repos=["wellmanifest/scope"],
+            snapshots=[
+                {
+                    "event_id": "evt-smoke-001",
+                    "producer_id": "prod-local-01",
+                    "sequence": 1,
+                    "session_ref": "sess-opaque-01",
+                    "actor_ref": "actor-pseudo-01",
+                    "scope_ref": "scope://org/demo",
+                    "repo": "wellmanifest/scope",
+                    "ticket_ref": "ticket-022",
+                    "worktree_ref": "wt-opaque-022",
+                    "state": "ACTIVE",
+                    "observed_at": "2026-12-29T13:04:00Z",
+                    "frame_start": ws,
+                    "frame_end": we,
+                    "source_digest": "a" * 64,
+                    "consent_ref": "consent://operator/session-meta/v1",
+                    "evidence_ref": "uribus:evt-smoke-001",
+                    "terminal_release_verified": False,
+                }
+            ],
+            incoming_proposals=[
+                {
+                    "proposal_id": "prop-smoke-001",
+                    "repo": "wellmanifest/scope",
+                    "ticket_ref": "ticket-022",
+                    "plan_changed": False,
+                }
+            ],
+        )
+
+        self.assertTrue(result["valid"])
+        self.assertEqual(set(result.keys()), set(entry["outputSchema"]["required"]))
+        self.assertEqual(result["schema"], "wellmanifest.scope/session-continuity-readback/v1")
+        self.assertEqual(result["authority"], "advisory_only")
+        self.assertIs(result["grants_execution_authority"], False)
+        self.assertIs(result["auto_takeover"], False)
+        self.assertIs(result["auto_lease_release"], False)
+        self.assertIs(result["auto_import"], False)
+        self.assertIs(result["acceptance_granted"], False)
+        self.assertEqual(result["production_gate"], "HOLD")
+        self.assertEqual(result["recommendations"][0]["recommendation"], "CONTINUE_EXISTING")
+        self.assertTrue(result["readback_digest"].startswith("sha256:"))
 
 
 if __name__ == "__main__":
