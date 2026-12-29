@@ -342,7 +342,7 @@ def evaluate_session_continuity(
     )
 
     seen_events: dict[str, tuple[str, str, str, str]] = {}
-    last_seq_by_producer: dict[str, int] = {}
+    last_seq_by_producer_repo: dict[tuple[str, str], int] = {}
     deduplicated_count = 0
     conflicts: list[dict[str, str]] = []
     accepted_snapshots: list[dict[str, Any]] = []
@@ -376,11 +376,12 @@ def evaluate_session_continuity(
             continue
         seen_events[snap["event_id"]] = sig
 
-        prev_seq = last_seq_by_producer.get(snap["producer_id"])
+        seq_key = (snap["producer_id"], snap["repo"])
+        prev_seq = last_seq_by_producer_repo.get(seq_key)
         if prev_seq is not None and snap["sequence"] <= prev_seq:
             _add_finding(findings, "non_monotonic_sequence")
         else:
-            last_seq_by_producer[snap["producer_id"]] = snap["sequence"]
+            last_seq_by_producer_repo[seq_key] = snap["sequence"]
 
         accepted_snapshots.append(snap)
         covered_repos.add(snap["repo"])
