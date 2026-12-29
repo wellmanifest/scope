@@ -1,0 +1,101 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-024",
+  "summary": "Add opt-in read-only local session metadata collector and DockURI entry for Atlas r6.58",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-024/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/local_session_metadata.py",
+    "tests/test_local_session_metadata.py",
+    "operations/dockuri.json",
+    "tests/test_dockuri_manifest.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "7cfdad6e9108894a69bc079de3522b161072a5c1",
+    "targetBranch": "main",
+    "outcome": "Add pure stdlib opt-in read-only local session metadata collector (standard/local_session_metadata.py), unit tests (tests/test_local_session_metadata.py), and register proc://wellmanifest-scope/collect-local-session-metadata/v1 in operations/dockuri.json (7 -> 8 operations) for Atlas r6.58 item 6 without granting authority.",
+    "nonGoals": [
+      "Modifying existing standard/* modules, dsl-manifest.json, schemas/*, or foreign worktree registry-dsl--verify-registry-compat.",
+      "Installing timers/daemons, scraping raw chats/shell logs, releasing leases, or granting execution/import/acceptance authority."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 25,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 2,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Read only authorized wellmanifest.change-lease/v1 JSON metadata under <repo_root>/.subactor/leases/, pseudonymize identifiers, scan for leakage/raw keys, emit snapshots compatible with evaluate_session_continuity, and register the read-only DockURI entry.",
+      "components": [
+        {
+          "name": "local-session-metadata-collector",
+          "paths": [
+            "standard/local_session_metadata.py",
+            "tests/test_local_session_metadata.py"
+          ]
+        },
+        {
+          "name": "dockuri-manifest",
+          "paths": [
+            "operations/dockuri.json",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Expose collect_local_session_metadata in standard/local_session_metadata.py and register proc://wellmanifest-scope/collect-local-session-metadata/v1 in operations/dockuri.json."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest tests/test_local_session_metadata.py tests/test_dockuri_manifest.py -v"
+        ],
+        "evidence": "All collector, round-trip, symlink, leakage, and manifest conformance tests pass with 0 skips."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "ruff check standard/local_session_metadata.py tests/test_local_session_metadata.py tests/test_dockuri_manifest.py",
+          "PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests -q"
+        ],
+        "evidence": "Zero ruff errors and full unittest suite passes with 0 skips."
+      },
+      {
+        "criterion": "AC-03",
+        "commands": [
+          "wellman check",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "0 wellman errors and GOV-PASS."
+      }
+    ]
+  }
+}
