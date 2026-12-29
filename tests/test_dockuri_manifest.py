@@ -53,7 +53,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 20)
+        self.assertEqual(len(ops), 21)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -724,7 +724,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertEqual(set(positive.keys()), set(entry["outputSchema"]["required"]))
         self.assertTrue(positive["valid"])
         self.assertEqual(positive["status"], "QUALIFIED")
-        self.assertEqual(positive["counts"]["source_operations"], 20)
+        self.assertEqual(positive["counts"]["source_operations"], 21)
         self.assertEqual(positive["counts"]["missing_uris"], 0)
         self.assertEqual(positive["counts"]["duplicate_uris"], 0)
         self.assertEqual(positive["authority"], "advisory_only")
@@ -953,6 +953,36 @@ class ScopeDockuriManifestTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             render_fn({"state": "INVALID", "reason": "X", "items": []})
+
+    def test_render_return_receipt_markdown_manifest_smoke(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        by_id = {op["id"]: op for op in manifest["operations"]}
+        entry = by_id["render_return_receipt_markdown"]
+        rel_path, symbol = entry["runtimeRef"].split(":", 1)
+        mod = _load_module_from_path(rel_path)
+        render_fn = getattr(mod, symbol)
+        receipt = {
+            "schema": "wellmanifest.scope/return-receipt/v1",
+            "export": {"scope": "scope://github.com/org/demo", "audience": "owner"},
+            "provenance": {
+                "source_sha256": "a" * 64,
+                "exported_sha256": "a" * 64,
+                "redaction_applied": False,
+            },
+            "authority": False,
+            "auto_import": False,
+            "execution_allowed": False,
+            "production_gate": "HOLD",
+        }
+        rendered = render_fn(receipt)
+        self.assertIsInstance(rendered, str)
+        self.assertIn("# Scope Return Receipt", rendered)
+        self.assertIn("- `audience`: `owner`", rendered)
+        self.assertIn("`production_gate`: `HOLD`", rendered)
+        self.assertEqual(rendered, render_fn(receipt))
+
+        with self.assertRaises(ValueError):
+            render_fn({"schema": "invalid"})
 
 
 if __name__ == "__main__":

@@ -762,6 +762,26 @@
       "outputSchema": {
         "type": "string"
       }
+    },
+    {
+      "id": "render_return_receipt_markdown",
+      "name": "render_return_receipt_markdown",
+      "uri": "proc://wellmanifest-scope/render-return-receipt-markdown/v1",
+      "desc": "Render a Scope return receipt envelope as deterministic read-only Markdown from a standalone module after schema, audience, digest, HOLD, and secret validation.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/return_receipt_markdown.py:render_return_receipt_markdown",
+      "tags": ["scope", "return-receipt", "markdown", "atlas-r666"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["receipt"],
+        "properties": {
+          "receipt": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      }
     }
   ]
 }
