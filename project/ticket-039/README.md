@@ -13,7 +13,10 @@ with one group rendered a missing count in InterSystem's catalogue review.
 Use the qualifier's domain_groups count, including zero, and retain the
 previous groups key as a fallback for older inputs. The qualification
 decision, input report, digests and operation contract stay unchanged.
-Local review only. No publication or deployment.
+
+On 2026-12-29 the owner authorized this change for protected review and
+merge into `main`. The independent Validator must approve the exact head.
+The request excludes releases and deployment.
 
 ## Acceptance criteria
 

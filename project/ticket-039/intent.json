@@ -28,7 +28,7 @@
     "outcome": "Render the actual qualified group count including zero. Preserve the existing fallback and missing-value marker.",
     "nonGoals": [
       "Change the qualification decision, schemas or grants.",
-      "Alter other metadata, publish, merge or deploy."
+      "Alter other metadata, publish a release, merge directly or deploy."
     ],
     "complexity": "S",
     "estimatedMinutes": 12,
