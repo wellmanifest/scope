@@ -1,0 +1,77 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-028",
+  "summary": "Add deterministic Markdown renderer for session continuity readback",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-028/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/session_continuity.py",
+    "tests/test_session_continuity.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "baf8294b6985efb69a26295bf34d78f4d8a03283",
+    "targetBranch": "main",
+    "outcome": "Add pure, deterministic, fail-closed render_session_continuity_markdown() helper to standard/session_continuity.py with cell escaping, payload scanning, and unit tests.",
+    "nonGoals": [
+      "Do not modify existing continuity evaluation rules or release leases",
+      "No runtime dependency additions"
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 10,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Expose a read-only Markdown projection alongside evaluate_session_continuity() reusing _scan_payload() and preserving HOLD / auto_takeover=false / auto_lease_release=false invariants.",
+      "components": [
+        {
+          "name": "session-continuity-markdown",
+          "paths": [
+            "standard/session_continuity.py",
+            "tests/test_session_continuity.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Add render_session_continuity_markdown() helper in standard/session_continuity.py"
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the ticket branch commit or close the pull request before merge."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "ruff check standard/session_continuity.py tests/test_session_continuity.py",
+          "python3 -B -m unittest discover -s tests -v"
+        ],
+        "evidence": "project/ticket-028/README.md"
+      }
+    ]
+  }
+}
