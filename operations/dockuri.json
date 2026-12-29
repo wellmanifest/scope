@@ -580,6 +580,68 @@
           "production_gate": {"const": "HOLD"}
         }
       }
+    },
+    {
+      "id": "qualify_bounded_domain_catalog_split",
+      "name": "qualify_bounded_domain_catalog_split",
+      "uri": "proc://wellmanifest-scope/qualify-bounded-domain-catalog-split/v1",
+      "desc": "Qualify bounded semantic domain catalog splits of DockURI manifests under the strict <= 64 operations-per-group cap without bypassing caps, creating a resolver, or granting execution or acceptance authority.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/domain_catalog_split.py:qualify_bounded_domain_catalog_split",
+      "tags": ["scope", "catalogue-scale", "domain-catalog-split", "atlas-r662"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["manifests", "domain_groups"],
+        "properties": {
+          "manifests": {"type": "array", "items": {"type": "object"}},
+          "domain_groups": {"type": ["object", "array"]},
+          "max_operations_per_group": {"type": "integer", "minimum": 1, "maximum": 64},
+          "max_group_bytes": {"type": "integer", "minimum": 1, "maximum": 1048576}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "status",
+          "counts",
+          "groups",
+          "missing_uris",
+          "duplicate_uris",
+          "findings",
+          "report_digest",
+          "authority",
+          "grants_execution_authority",
+          "cap_bypassed",
+          "new_resolver_created",
+          "auto_import",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {
+            "const": "wellmanifest.scope/domain-catalog-split-qualification/v1"
+          },
+          "valid": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["QUALIFIED", "HOLD"]},
+          "counts": {"type": "object"},
+          "groups": {"type": "array", "items": {"type": "object"}},
+          "missing_uris": {"type": "array", "items": {"type": "string"}},
+          "duplicate_uris": {"type": "array", "items": {"type": "string"}},
+          "findings": {"type": "array", "items": {"type": "string"}},
+          "report_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "authority": {"const": "advisory_only"},
+          "grants_execution_authority": {"const": false},
+          "cap_bypassed": {"const": false},
+          "new_resolver_created": {"const": false},
+          "auto_import": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }

@@ -53,7 +53,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 13)
+        self.assertEqual(len(ops), 14)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -232,6 +232,37 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertEqual(a_props["auto_import"], {"const": False})
         self.assertEqual(a_props["acceptance_granted"], {"const": False})
         self.assertEqual(a_props["production_gate"], {"const": "HOLD"})
+
+        split_op = by_id["qualify_bounded_domain_catalog_split"]
+        self.assertEqual(
+            split_op["uri"],
+            "proc://wellmanifest-scope/qualify-bounded-domain-catalog-split/v1",
+        )
+        self.assertEqual(
+            split_op["runtimeRef"],
+            "standard/domain_catalog_split.py:qualify_bounded_domain_catalog_split",
+        )
+        self.assertEqual(split_op["effects"], ["pure"])
+        self.assertIn("catalogue-scale", split_op["tags"])
+        self.assertIn("domain-catalog-split", split_op["tags"])
+        self.assertIn("atlas-r662", split_op["tags"])
+        s_in = split_op["inputSchema"]
+        self.assertIs(s_in["additionalProperties"], False)
+        self.assertEqual(s_in["required"], ["manifests", "domain_groups"])
+        self.assertEqual(s_in["properties"]["max_operations_per_group"]["maximum"], 64)
+        self.assertEqual(s_in["properties"]["max_group_bytes"]["maximum"], 1048576)
+        s_props = split_op["outputSchema"]["properties"]
+        self.assertEqual(
+            s_props["schema"],
+            {"const": "wellmanifest.scope/domain-catalog-split-qualification/v1"},
+        )
+        self.assertEqual(s_props["authority"], {"const": "advisory_only"})
+        self.assertEqual(s_props["grants_execution_authority"], {"const": False})
+        self.assertEqual(s_props["cap_bypassed"], {"const": False})
+        self.assertEqual(s_props["new_resolver_created"], {"const": False})
+        self.assertEqual(s_props["auto_import"], {"const": False})
+        self.assertEqual(s_props["acceptance_granted"], {"const": False})
+        self.assertEqual(s_props["production_gate"], {"const": "HOLD"})
 
     def test_runtime_refs_resolve_to_callables(self) -> None:
         manifest = _load_strict(MANIFEST_PATH)
@@ -674,6 +705,61 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(res["auto_import"], False)
         self.assertIs(res["acceptance_granted"], False)
         self.assertEqual(res["production_gate"], "HOLD")
+
+    def test_qualify_bounded_domain_catalog_split_manifest_smoke(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        entry = next(
+            op
+            for op in manifest["operations"]
+            if op["id"] == "qualify_bounded_domain_catalog_split"
+        )
+        rel_path, symbol = entry["runtimeRef"].split(":", 1)
+        fn = getattr(_load_module_from_path(rel_path), symbol)
+
+        # Positive bounded split on the real scope manifest (14 <= 64).
+        positive = fn(
+            [manifest],
+            {"scope-catalog": manifest["operations"]},
+        )
+        self.assertEqual(set(positive.keys()), set(entry["outputSchema"]["required"]))
+        self.assertTrue(positive["valid"])
+        self.assertEqual(positive["status"], "QUALIFIED")
+        self.assertEqual(positive["counts"]["source_operations"], 14)
+        self.assertEqual(positive["counts"]["missing_uris"], 0)
+        self.assertEqual(positive["counts"]["duplicate_uris"], 0)
+        self.assertEqual(positive["authority"], "advisory_only")
+        self.assertIs(positive["grants_execution_authority"], False)
+        self.assertIs(positive["cap_bypassed"], False)
+        self.assertIs(positive["new_resolver_created"], False)
+        self.assertIs(positive["auto_import"], False)
+        self.assertIs(positive["acceptance_granted"], False)
+        self.assertEqual(positive["production_gate"], "HOLD")
+
+        # Negative unsplit 65 > 64 probe fails closed.
+        oversized_ops = [
+            {
+                "id": f"op_{i:03d}",
+                "name": f"op_{i:03d}",
+                "uri": f"proc://oversized-demo/op-{i:03d}/v1",
+                "runtimeRef": f"standard/demo.py:op_{i:03d}",
+                "effects": ["pure"],
+                "inputSchema": {"type": "object"},
+                "outputSchema": {"type": "object"},
+            }
+            for i in range(65)
+        ]
+        oversized_manifest = {
+            "schema": "wellmanifest.dockuri/manifest/v1",
+            "app": "oversized-demo",
+            "grants_execution_authority": False,
+            "operations": oversized_ops,
+        }
+        negative = fn([oversized_manifest], {"atlas-lifecycle-policy": oversized_ops})
+        self.assertFalse(negative["valid"])
+        self.assertEqual(negative["status"], "HOLD")
+        self.assertIn("group_exceeds_operation_cap", negative["findings"])
+        self.assertIs(negative["cap_bypassed"], False)
+        self.assertEqual(negative["production_gate"], "HOLD")
 
 
 if __name__ == "__main__":
