@@ -53,7 +53,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 18)
+        self.assertEqual(len(ops), 19)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -724,7 +724,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertEqual(set(positive.keys()), set(entry["outputSchema"]["required"]))
         self.assertTrue(positive["valid"])
         self.assertEqual(positive["status"], "QUALIFIED")
-        self.assertEqual(positive["counts"]["source_operations"], 18)
+        self.assertEqual(positive["counts"]["source_operations"], 19)
         self.assertEqual(positive["counts"]["missing_uris"], 0)
         self.assertEqual(positive["counts"]["duplicate_uris"], 0)
         self.assertEqual(positive["authority"], "advisory_only")
@@ -902,6 +902,35 @@ class ScopeDockuriManifestTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             render_fn({"schema": "invalid"})
+
+    def test_render_package_documents_report_markdown_manifest_smoke(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        by_id = {op["id"]: op for op in manifest["operations"]}
+        entry = by_id["render_package_documents_report_markdown"]
+        rel_path, symbol = entry["runtimeRef"].split(":", 1)
+        mod = _load_module_from_path(rel_path)
+        render_fn = getattr(mod, symbol)
+        report = {
+            "projects": 1,
+            "files": 8,
+            "excluded_files": 0,
+            "relative_links": 1,
+            "external_links_not_checked": 0,
+            "missing_documents": [],
+            "empty_documents": [],
+            "repeated_content": [],
+            "broken_links": [],
+            "ok": True,
+        }
+        rendered = render_fn(report)
+        self.assertIsInstance(rendered, str)
+        self.assertIn("# Scope Package Documents Check", rendered)
+        self.assertIn("- `status`: `PASS` | `ok`: `true`", rendered)
+        self.assertIn("`production_gate`: `HOLD`", rendered)
+        self.assertEqual(rendered, render_fn(report))
+
+        with self.assertRaises(ValueError):
+            render_fn({"ok": True})
 
 
 if __name__ == "__main__":
