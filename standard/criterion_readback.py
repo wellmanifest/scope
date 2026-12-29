@@ -6,12 +6,13 @@ The types describe in-process results, not a document format. No grant or closur
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import re
-from typing import Protocol
+from typing import Any, Protocol
 
-from reference import parse_scope, parse_service_ref
+from reference import assert_secret_free, parse_scope, parse_service_ref
 
 
 @dataclass(frozen=True)
@@ -216,3 +217,66 @@ def readback(criterion: Criterion, *, reader: Reader, evaluate, now: datetime) -
         return _result([publication, release, runtime], state, "RUNTIME")
     except Exception:  # noqa: BLE001 - malformed or missing private observations stay local to this criterion.
         return Result("UNKNOWN", "UNAVAILABLE")
+
+
+_RFC3339_UTC_RE = re.compile(
+    r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?(?:Z|\+00:00)$"
+)
+
+
+def _parse_utc_str(value: Any) -> datetime:
+    if type(value) is not str or _RFC3339_UTC_RE.fullmatch(value) is None:
+        raise ValueError("timestamp must be RFC3339 UTC")
+    normalized = value[:-1] + "+00:00" if value.endswith("Z") else value
+    dt = datetime.fromisoformat(normalized)
+    if dt.tzinfo is not timezone.utc:
+        raise ValueError("timestamp must be UTC")
+    return dt
+
+
+def readback_envelope(criterion: Mapping[str, Any], now: str) -> dict[str, Any]:
+    """Fail-closed JSON envelope adapter for DockURI criterion_readback.
+
+    Validates secret-freedom, RFC3339 UTC ``now``, and ``Criterion`` subject
+    shape. Because caller JSON carries no trusted in-process ``Reader`` or
+    ``check_runs.evaluate`` callback, this function ALWAYS returns ``UNKNOWN``
+    and never produces ``VERIFIED``, ``FAILED``, closure, or authority.
+    """
+    try:
+        if not isinstance(criterion, Mapping) or type(now) is not str:
+            return {"state": "UNKNOWN", "reason": "INVALID_INPUT", "items": []}
+        assert_secret_free(dict(criterion))
+        parsed_now = _parse_utc_str(now)
+        raw_max_age = criterion["max_age_seconds"]
+        if isinstance(raw_max_age, bool) or not isinstance(raw_max_age, (int, float)) or raw_max_age <= 0:
+            raise ValueError("max_age_seconds must be positive")
+        raw_producers = criterion["producers"]
+        raw_verifiers = criterion["verifiers"]
+        if not isinstance(raw_producers, list) or not isinstance(raw_verifiers, list):
+            raise ValueError("producers and verifiers must be lists")
+        parsed = Criterion(
+            scope=criterion["scope"],
+            criterion_id=criterion["criterion_id"],
+            criterion_sha256=criterion["criterion_sha256"],
+            ticket=criterion["ticket"],
+            ticket_revision=criterion["ticket_revision"],
+            stage=criterion["stage"],
+            policy_sha256=criterion["policy_sha256"],
+            profile_sha256=criterion["profile_sha256"],
+            artifact_sha256=criterion["artifact_sha256"],
+            target=criterion["target"],
+            pull_request=criterion["pull_request"],
+            head_sha=criterion["head_sha"],
+            base_sha=criterion["base_sha"],
+            merge_sha=criterion["merge_sha"],
+            merged_at=_parse_utc_str(criterion["merged_at"]),
+            producers=tuple(raw_producers),
+            verifiers=tuple(raw_verifiers),
+            max_age=timedelta(seconds=raw_max_age),
+        )
+        _subject(parsed)
+        if parsed_now < parsed.merged_at:
+            return {"state": "UNKNOWN", "reason": "FUTURE_PUBLICATION", "items": []}
+        return {"state": "UNKNOWN", "reason": "UNTRUSTED_CALLER_JSON_NO_READER", "items": []}
+    except Exception:  # noqa: BLE001 - untrusted caller JSON fails closed to UNKNOWN.
+        return {"state": "UNKNOWN", "reason": "INVALID_INPUT", "items": []}
