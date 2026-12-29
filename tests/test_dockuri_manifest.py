@@ -53,7 +53,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 12)
+        self.assertEqual(len(ops), 13)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -210,6 +210,28 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertEqual(q_props["auto_import"], {"const": False})
         self.assertEqual(q_props["acceptance_granted"], {"const": False})
         self.assertEqual(q_props["production_gate"], {"const": "HOLD"})
+
+        audit_op = by_id["audit_source_pin_records"]
+        self.assertEqual(
+            audit_op["uri"], "proc://wellmanifest-scope/audit-source-pins/v1"
+        )
+        self.assertEqual(
+            audit_op["runtimeRef"],
+            "standard/source_pin_audit.py:audit_source_pin_records",
+        )
+        self.assertEqual(audit_op["effects"], ["pure"])
+        self.assertIn("source-pin-audit", audit_op["tags"])
+        self.assertIn("atlas-r660", audit_op["tags"])
+        a_props = audit_op["outputSchema"]["properties"]
+        self.assertEqual(
+            a_props["schema"], {"const": "wellmanifest.scope/source-pin-audit/v1"}
+        )
+        self.assertEqual(a_props["authority"], {"const": "advisory_only"})
+        self.assertEqual(a_props["grants_execution_authority"], {"const": False})
+        self.assertEqual(a_props["promotes_accepted"], {"const": False})
+        self.assertEqual(a_props["auto_import"], {"const": False})
+        self.assertEqual(a_props["acceptance_granted"], {"const": False})
+        self.assertEqual(a_props["production_gate"], {"const": "HOLD"})
 
     def test_runtime_refs_resolve_to_callables(self) -> None:
         manifest = _load_strict(MANIFEST_PATH)
@@ -611,6 +633,47 @@ class ScopeDockuriManifestTests(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             render_fn({"schema": "invalid"})
+
+    def test_audit_source_pin_records_manifest_smoke(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        entry = next(
+            op
+            for op in manifest["operations"]
+            if op["id"] == "audit_source_pin_records"
+        )
+        rel_path, symbol = entry["runtimeRef"].split(":", 1)
+        fn = getattr(_load_module_from_path(rel_path), symbol)
+        h1 = "a" * 64
+        h2 = "b" * 64
+        h3 = "c" * 64
+        res = fn(
+            [
+                {
+                    "criterion_id": "org/repo/item-1#primary:aaaaaaaaaaaaaaaa",
+                    "version": 1,
+                    "criterion_sha256": h1,
+                    "ref": "org/repo/docs/evidence/PR-1.json",
+                    "file_sha256": h2,
+                    "current_sha256": h2,
+                    "same_pr_as_file": True,
+                    "fixtures": {
+                        "fixture.json": {"expected": h3, "observed": h3, "match": True}
+                    },
+                    "fixtures_confirmed": True,
+                }
+            ]
+        )
+        self.assertEqual(set(res.keys()), set(entry["outputSchema"]["required"]))
+        self.assertTrue(res["valid"])
+        self.assertEqual(res["status"], "AUDITED")
+        self.assertEqual(res["counts"]["ok_at_merge"], 1)
+        self.assertEqual(res["counts"]["accepted_granted"], 0)
+        self.assertEqual(res["authority"], "advisory_only")
+        self.assertIs(res["grants_execution_authority"], False)
+        self.assertIs(res["promotes_accepted"], False)
+        self.assertIs(res["auto_import"], False)
+        self.assertIs(res["acceptance_granted"], False)
+        self.assertEqual(res["production_gate"], "HOLD")
 
 
 if __name__ == "__main__":

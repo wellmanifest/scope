@@ -526,6 +526,60 @@
       "outputSchema": {
         "type": "string"
       }
+    },
+    {
+      "id": "audit_source_pin_records",
+      "name": "audit_source_pin_records",
+      "uri": "proc://wellmanifest-scope/audit-source-pins/v1",
+      "desc": "Audit criterion-evidence source-pin records read-only, classifying OK_AT_MERGE, DRIFT_OR_MISMATCH, and HOLD_INVALID_RECORD while tracking duplicate IDs and fixture hash matches without granting authority.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/source_pin_audit.py:audit_source_pin_records",
+      "tags": ["scope", "source-pin-audit", "criterion-readback", "atlas-r660"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["records"],
+        "properties": {
+          "records": {"type": "array", "items": {"type": "object"}},
+          "require_same_pr": {"type": "boolean"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "valid",
+          "status",
+          "counts",
+          "duplicate_criterion_ids",
+          "records",
+          "findings",
+          "report_digest",
+          "authority",
+          "grants_execution_authority",
+          "promotes_accepted",
+          "auto_import",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.scope/source-pin-audit/v1"},
+          "valid": {"type": "boolean"},
+          "status": {"type": "string", "enum": ["AUDITED", "HOLD"]},
+          "counts": {"type": "object"},
+          "duplicate_criterion_ids": {"type": "array", "items": {"type": "string"}},
+          "records": {"type": "array", "items": {"type": "object"}},
+          "findings": {"type": "array", "items": {"type": "string"}},
+          "report_digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+          "authority": {"const": "advisory_only"},
+          "grants_execution_authority": {"const": false},
+          "promotes_accepted": {"const": false},
+          "auto_import": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }
