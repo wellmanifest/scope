@@ -123,6 +123,118 @@
           "findings": {"type": "array", "items": {"type": "string"}}
         }
       }
+    },
+    {
+      "id": "build_source_diff",
+      "name": "build_source_diff",
+      "uri": "proc://wellmanifest-scope/source-diff/v1",
+      "desc": "Build a read-only, Scope-audience-gated 3-version source diff with separate source_sha256 and redacted exported_sha256 provenance.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/source_diff.py:build_source_diff",
+      "tags": ["scope", "source-diff", "gap-reg-source-diff-006"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["versions", "scope", "audience", "visibility", "grant", "now"],
+        "properties": {
+          "versions": {"type": "object"},
+          "scope": {"type": "string"},
+          "audience": {"type": "string", "enum": ["client", "contractor", "owner"]},
+          "visibility": {"type": "object"},
+          "grant": {"type": "object"},
+          "now": {"type": "string"},
+          "expected_raw_sha256": {"type": ["object", "null"]},
+          "max_source_bytes": {"type": "integer", "minimum": 1}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "scope",
+          "audience",
+          "status",
+          "changed",
+          "available_versions",
+          "missing_versions",
+          "incomplete_versions",
+          "exports",
+          "diffs",
+          "provenance",
+          "authority",
+          "auto_import",
+          "execution_allowed",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.scope/source-diff/v1"},
+          "scope": {"type": "string"},
+          "audience": {"type": "string", "enum": ["client", "contractor", "owner"]},
+          "status": {"type": "string", "enum": ["UNKNOWN", "DIFF_READY", "UNCHANGED"]},
+          "changed": {"type": "boolean"},
+          "available_versions": {"type": "array", "items": {"type": "string"}},
+          "missing_versions": {"type": "array", "items": {"type": "string"}},
+          "incomplete_versions": {"type": "array", "items": {"type": "string"}},
+          "exports": {"type": "object"},
+          "diffs": {"type": "object"},
+          "provenance": {"type": "object"},
+          "authority": {"const": false},
+          "auto_import": {"const": false},
+          "execution_allowed": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
+    },
+    {
+      "id": "verify_source_diff",
+      "name": "verify_source_diff",
+      "uri": "proc://wellmanifest-scope/verify-source-diff/v1",
+      "desc": "Verify provenance, visibility, redaction, recomputed diffs, and completeness of a Scope 3-version source diff.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/source_diff.py:verify_source_diff",
+      "tags": ["scope", "source-diff", "verify", "gap-reg-source-diff-006"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["diff_doc", "visibility", "expected_scope", "expected_audience"],
+        "properties": {
+          "diff_doc": {"type": "object"},
+          "visibility": {"type": "object"},
+          "expected_scope": {"type": "string"},
+          "expected_audience": {"type": "string", "enum": ["client", "contractor", "owner"]},
+          "expected_source_sha256": {"type": ["object", "null"]},
+          "require_complete": {"type": "boolean"}
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "schema",
+          "status",
+          "valid",
+          "findings",
+          "receipt_digest",
+          "authority",
+          "auto_import",
+          "execution_allowed",
+          "acceptance_granted",
+          "production_gate"
+        ],
+        "properties": {
+          "schema": {"const": "wellmanifest.scope/source-diff-verification/v1"},
+          "status": {"type": "string", "enum": ["PASS", "UNKNOWN", "FAIL"]},
+          "valid": {"type": "boolean"},
+          "findings": {"type": "array", "items": {"type": "string"}},
+          "receipt_digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "authority": {"const": false},
+          "auto_import": {"const": false},
+          "execution_allowed": {"const": false},
+          "acceptance_granted": {"const": false},
+          "production_gate": {"const": "HOLD"}
+        }
+      }
     }
   ]
 }
