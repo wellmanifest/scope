@@ -1,0 +1,83 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-029",
+  "summary": "Exempt allocation ownerSession IDs from Luhn PAN scan and support legacy worktrees/v5 leases",
+  "workstream": "integration",
+  "classification": {
+    "kind": "BUG",
+    "priority": "P1",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-029/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "standard/local_session_metadata.py",
+    "tests/test_local_session_metadata.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "baf8294b6985efb69a26295bf34d78f4d8a03283",
+    "targetBranch": "main",
+    "outcome": "Exempt strictly matched allocation ownerSession IDs from the Luhn PAN scanner (preventing false positives like ticket-064) and support legacy wellmanifest.worktrees/v5 layout-record leases (excluding local filesystem path keys from output and scanning all other fields fail-closed) with +00:00 UTC normalization to Z.",
+    "nonGoals": [
+      "Disabling PAN detection on arbitrary strings or real PAN values.",
+      "Touching standard/session_continuity.py (owned by foreign ticket-028) or leaking local host paths."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 2,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 0,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Keep all changes pure stdlib inside standard/local_session_metadata.py and add regression unit tests in tests/test_local_session_metadata.py, preserving non-authority HOLD invariants.",
+      "components": [
+        {
+          "name": "local-session-metadata-collector",
+          "paths": [
+            "standard/local_session_metadata.py",
+            "tests/test_local_session_metadata.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest tests/test_local_session_metadata.py -v",
+          "PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s tests -q"
+        ],
+        "evidence": "Allocation ownerSession IDs pass without false positives while real PANs fail closed; legacy wellmanifest.worktrees/v5 records collect cleanly without host path leaks."
+      },
+      {
+        "criterion": "AC-02",
+        "commands": [
+          "wellman check",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "0 wellman errors and GOV-PASS."
+      }
+    ]
+  }
+}
