@@ -863,6 +863,26 @@
       "outputSchema": {
         "type": "string"
       }
+    },
+    {
+      "id": "render_scope_binding_markdown",
+      "name": "render_scope_binding_markdown",
+      "uri": "proc://wellmanifest-scope/render-scope-binding-markdown/v1",
+      "desc": "Validate a Scope binding record and render deterministic read-only Markdown after hygiene checks.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/scope_binding_markdown.py:render_scope_binding_markdown",
+      "tags": ["scope", "binding", "markdown", "atlas-r668"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["binding"],
+        "properties": {
+          "binding": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      }
     }
   ]
 }
