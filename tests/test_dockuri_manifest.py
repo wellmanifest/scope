@@ -53,7 +53,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 22)
+        self.assertEqual(len(ops), 23)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -724,7 +724,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertEqual(set(positive.keys()), set(entry["outputSchema"]["required"]))
         self.assertTrue(positive["valid"])
         self.assertEqual(positive["status"], "QUALIFIED")
-        self.assertEqual(positive["counts"]["source_operations"], 22)
+        self.assertEqual(positive["counts"]["source_operations"], 23)
         self.assertEqual(positive["counts"]["missing_uris"], 0)
         self.assertEqual(positive["counts"]["duplicate_uris"], 0)
         self.assertEqual(positive["authority"], "advisory_only")
@@ -1017,6 +1017,28 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIn("`base_to_local` | `present` | 2", rendered)
         self.assertIn("`production_gate`: `HOLD`", rendered)
         self.assertEqual(rendered, render_fn(diff_doc))
+
+        with self.assertRaises(ValueError):
+            render_fn({"schema": "invalid"})
+
+    def test_render_visibility_policy_markdown_manifest_smoke(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        by_id = {op["id"]: op for op in manifest["operations"]}
+        entry = by_id["render_visibility_policy_markdown"]
+        rel_path, symbol = entry["runtimeRef"].split(":", 1)
+        mod = _load_module_from_path(rel_path)
+        render_fn = getattr(mod, symbol)
+        policy = {
+            "schema": "wellmanifest.scope/visibility/v1",
+            "scope": "scope://github.com/org/demo",
+            "fields": {"title": ["client"], "internal": []},
+        }
+        rendered = render_fn(policy)
+        self.assertIsInstance(rendered, str)
+        self.assertIn("# Scope Visibility Policy", rendered)
+        self.assertIn("| `internal` | _owner-only_ |", rendered)
+        self.assertIn("`production_gate`: `HOLD`", rendered)
+        self.assertEqual(rendered, render_fn(policy))
 
         with self.assertRaises(ValueError):
             render_fn({"schema": "invalid"})
