@@ -53,7 +53,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertIs(manifest["grants_execution_authority"], False)
 
         ops = manifest["operations"]
-        self.assertEqual(len(ops), 17)
+        self.assertEqual(len(ops), 18)
         ids = [op["id"] for op in ops]
         uris = [op["uri"] for op in ops]
         self.assertEqual(len(ids), len(set(ids)))
@@ -724,7 +724,7 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         self.assertEqual(set(positive.keys()), set(entry["outputSchema"]["required"]))
         self.assertTrue(positive["valid"])
         self.assertEqual(positive["status"], "QUALIFIED")
-        self.assertEqual(positive["counts"]["source_operations"], 17)
+        self.assertEqual(positive["counts"]["source_operations"], 18)
         self.assertEqual(positive["counts"]["missing_uris"], 0)
         self.assertEqual(positive["counts"]["duplicate_uris"], 0)
         self.assertEqual(positive["authority"], "advisory_only")
@@ -853,6 +853,49 @@ class ScopeDockuriManifestTests(unittest.TestCase):
         rendered = render_fn(report)
         self.assertIsInstance(rendered, str)
         self.assertIn("# Scope Return Receipt Verification", rendered)
+        self.assertIn(report["receipt_digest"], rendered)
+        self.assertIn("`production_gate`: `HOLD`", rendered)
+        self.assertEqual(rendered, render_fn(report))
+
+        with self.assertRaises(ValueError):
+            render_fn({"schema": "invalid"})
+
+    def test_render_source_diff_verification_markdown_manifest_smoke(self) -> None:
+        manifest = _load_strict(MANIFEST_PATH)
+        by_id = {op["id"]: op for op in manifest["operations"]}
+        entry = by_id["render_source_diff_verification_markdown"]
+        rel_path, symbol = entry["runtimeRef"].split(":", 1)
+        mod = _load_module_from_path(rel_path)
+        render_fn = getattr(mod, symbol)
+        summary = {
+            "status": "PASS",
+            "scope": "scope://org/demo",
+            "audience": "owner",
+            "source_sha256": "a" * 64,
+            "exported_sha256": "a" * 64,
+            "redaction_applied": False,
+            "findings": [],
+        }
+        report = {
+            "schema": "wellmanifest.scope/source-diff-verification/v1",
+            "status": "PASS",
+            "valid": True,
+            "scope": "scope://org/demo",
+            "audience": "owner",
+            "source_sha256": "a" * 64,
+            "exported_sha256": "a" * 64,
+            "redaction_applied": False,
+            "findings": (),
+            "receipt_digest": mod.canonical_sha256(summary),
+            "authority": False,
+            "auto_import": False,
+            "execution_allowed": False,
+            "acceptance_granted": False,
+            "production_gate": "HOLD",
+        }
+        rendered = render_fn(report)
+        self.assertIsInstance(rendered, str)
+        self.assertIn("# Scope Source Diff Verification", rendered)
         self.assertIn(report["receipt_digest"], rendered)
         self.assertIn("`production_gate`: `HOLD`", rendered)
         self.assertEqual(rendered, render_fn(report))
