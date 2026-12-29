@@ -642,6 +642,26 @@
           "production_gate": {"const": "HOLD"}
         }
       }
+    },
+    {
+      "id": "render_source_pin_audit_markdown",
+      "name": "render_source_pin_audit_markdown",
+      "uri": "proc://wellmanifest-scope/render-source-pin-audit-markdown/v1",
+      "desc": "Render a source-pin audit report as deterministic read-only Markdown after secret and schema validation without granting authority.",
+      "effects": ["pure"],
+      "runtimeRef": "standard/source_pin_audit.py:render_source_pin_audit_markdown",
+      "tags": ["scope", "source-pin-audit", "markdown", "atlas-r663"],
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["report"],
+        "properties": {
+          "report": {"type": "object"}
+        }
+      },
+      "outputSchema": {
+        "type": "string"
+      }
     }
   ]
 }

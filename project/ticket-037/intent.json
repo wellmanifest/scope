@@ -1,0 +1,80 @@
+{
+  "schema": "new-project.intent/v3",
+  "ticket": "ticket-037",
+  "summary": "Add deterministic Markdown renderer and DockURI op for source-pin audits",
+  "workstream": "integration",
+  "classification": {
+    "kind": "FEATURE",
+    "priority": "P0",
+    "origin": "requested"
+  },
+  "allowedPaths": [
+    "project/ticket-037/**",
+    "TODO.md",
+    "project/TICKETS.md",
+    "operations/dockuri.json",
+    "standard/source_pin_audit.py",
+    "tests/test_source_pin_audit.py",
+    "tests/test_dockuri_manifest.py"
+  ],
+  "forbiddenPaths": [
+    "project/ticket-*/user-*.md"
+  ],
+  "stacks": [],
+  "dependsOn": [],
+  "conflictsWith": [],
+  "integrationTicket": null,
+  "delivery": {
+    "acceptedBaseSha": "1d50d4db51ad2576a436c672584594bdfaa6e2c8",
+    "targetBranch": "main",
+    "outcome": "Add single-pass _md_cell() and render_source_pin_audit_markdown() in standard/source_pin_audit.py, register it as the 15th read-only op in operations/dockuri.json, and add unit and manifest smoke tests.",
+    "nonGoals": [
+      "Modifying foreign worktrees or existing acceptance/authority flags."
+    ],
+    "complexity": "S",
+    "estimatedMinutes": 15,
+    "budgets": {
+      "maxImplementationFiles": 4,
+      "maxAffectedComponents": 1,
+      "maxPublicInterfaceChanges": 1,
+      "maxRuntimeDependencies": 0
+    },
+    "architecture": {
+      "status": "accepted",
+      "decision": "Stdlib-only pure Markdown renderer reusing _scan_payload() matching render_independent_criterion_acceptance_markdown style.",
+      "components": [
+        {
+          "name": "source-pin-audit-markdown",
+          "paths": [
+            "standard/source_pin_audit.py",
+            "operations/dockuri.json",
+            "tests/test_source_pin_audit.py",
+            "tests/test_dockuri_manifest.py"
+          ]
+        }
+      ],
+      "responsibilityChanges": false,
+      "interfaceChanges": [
+        "Register proc://wellmanifest-scope/render-source-pin-audit-markdown/v1."
+      ],
+      "dataChanges": [],
+      "ui": {
+        "impact": "none",
+        "states": [],
+        "evidence": []
+      },
+      "rollback": "Revert the merge commit."
+    },
+    "runtimeDependencies": [],
+    "validation": [
+      {
+        "criterion": "AC-01",
+        "commands": [
+          "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py' -v",
+          "PYTHONDONTWRITEBYTECODE=1 ./project/governance-check.sh"
+        ],
+        "evidence": "project/ticket-037/README.md"
+      }
+    ]
+  }
+}
